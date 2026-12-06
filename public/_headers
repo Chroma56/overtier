@@ -7,5 +7,7 @@
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
   Strict-Transport-Security: max-age=31536000; includeSubDomains
 
+# "no-cache" = the browser keeps a copy but checks with Cloudflare on every visit
+# (a tiny request), so new versions of the site appear immediately after an update.
 /assets/*
-  Cache-Control: public, max-age=3600
+  Cache-Control: no-cache
