@@ -1,0 +1,74 @@
+/* ─────────────────────────────────────────────────────────────
+   Overtier design tokens.
+   Change the brand here: every colour, size and timing used by the
+   site comes from these variables.
+   ───────────────────────────────────────────────────────────── */
+:root {
+  color-scheme: dark;
+
+  /* Surfaces: midnight → charcoal, each step a little lighter. */
+  --bg-0: #07080b;
+  --bg-1: #0b0d12;
+  --bg-2: #11141b;
+  --bg-3: #181c25;
+  --bg-4: #20252f;
+  --glass: rgb(17 20 27 / 0.72);
+
+  /* Hairlines instead of heavy borders. */
+  --line: rgb(255 255 255 / 0.07);
+  --line-strong: rgb(255 255 255 / 0.13);
+
+  /* Text — all pass WCAG AA (4.5:1) on --bg-1 and --bg-2. */
+  --text-1: #eceff4;
+  --text-2: #a7aebb;
+  --text-muted: #868e9c;
+
+  /* Accent — overwritten at runtime by the user's chosen colour (Settings). */
+  --accent: #c8f04a;
+  --accent-ink: #0b0d12; /* text placed ON the accent colour */
+  --accent-soft: color-mix(in srgb, var(--accent) 14%, transparent);
+  --accent-line: color-mix(in srgb, var(--accent) 38%, transparent);
+
+  /* Meaning colours (always paired with an icon or label, never colour alone). */
+  --ok: #4ade80;
+  --warn: #fbbf24;
+  --bad: #f87171;
+  --info: #7dd3fc;
+  --win: #4ade80;
+  --loss: #f87171;
+
+  /* Type. System fonts: zero downloads, instant in OBS. */
+  --font-ui: "Inter Variable", "Inter", "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-display: "Inter Variable", "Inter", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", "Cascadia Mono", "SF Mono", ui-monospace, Consolas, monospace;
+
+  --fs-xs: 0.75rem;
+  --fs-sm: 0.8125rem;
+  --fs-md: 0.9375rem;
+  --fs-lg: 1.125rem;
+  --fs-xl: 1.5rem;
+  --fs-2xl: clamp(1.75rem, 1.2rem + 1.6vw, 2.5rem);
+
+  /* Spacing scale (4px base). */
+  --s-1: 4px;  --s-2: 8px;  --s-3: 12px; --s-4: 16px;
+  --s-5: 20px; --s-6: 24px; --s-8: 32px; --s-10: 40px; --s-12: 48px; --s-16: 64px;
+
+  /* Shape. The chamfer (cut corner) is the Overtier signature detail. */
+  --r-sm: 6px;
+  --r-md: 10px;
+  --r-lg: 14px;
+  --chamfer: 10px;
+
+  --shadow-1: 0 1px 0 rgb(255 255 255 / 0.03) inset, 0 8px 24px rgb(0 0 0 / 0.35);
+  --shadow-pop: 0 12px 40px rgb(0 0 0 / 0.55);
+
+  /* Motion. */
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-spring: cubic-bezier(0.34, 1.4, 0.5, 1);
+  --t-fast: 120ms;
+  --t-med: 220ms;
+  --t-slow: 420ms;
+
+  --sidebar-w: 232px;
+  --topbar-h: 60px;
+}

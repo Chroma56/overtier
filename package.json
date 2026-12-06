@@ -1,0 +1,15 @@
+{
+  "name": "overtier",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Overtier: an independent VALORANT streaming toolkit (overlays, session tracking, chat commands).",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "deploy": "wrangler deploy",
+    "dev": "wrangler dev"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
+}

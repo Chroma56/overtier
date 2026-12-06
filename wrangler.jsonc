@@ -1,0 +1,32 @@
+// Cloudflare configuration for Overtier.
+// Cloudflare reads this file every time it deploys your GitHub repository.
+// Docs: https://developers.cloudflare.com/workers/wrangler/configuration/
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "overtier",
+  "main": "worker/src/index.js",
+  "compatibility_date": "2026-11-01",
+
+  // The website (HTML, CSS, JS, images) lives in /public and is served directly by
+  // Cloudflare. Only /api/* and /overlay/* run through our Worker code first.
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*", "/overlay/*"]
+  },
+
+  // Non-secret settings. Secrets (API keys) are NEVER written here:
+  // add them in the Cloudflare dashboard → your Worker → Settings → Variables and Secrets.
+  "vars": {
+    "APP_NAME": "Overtier",
+    "APP_ENV": "production"
+  },
+
+  "observability": { "enabled": true }
+
+  // ── Enabled in a later phase (database). Leave commented for Phase 1. ──
+  // "d1_databases": [
+  //   { "binding": "DB", "database_name": "overtier-db", "database_id": "PASTE-ID-HERE", "migrations_dir": "migrations" }
+  // ]
+}

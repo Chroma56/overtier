@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none" role="img" aria-label="Overtier">
+  <!-- The "tier line": two bars the chevron breaks through. -->
+  <rect x="2" y="11" width="8" height="3" rx="1" fill="#ECEFF4" opacity=".45"/>
+  <rect x="22" y="11" width="8" height="3" rx="1" fill="#ECEFF4" opacity=".45"/>
+  <!-- The chevron climbing over the line. -->
+  <path d="M5 27 16 5l11 22h-6.2L16 17.2 11.2 27H5Z" fill="#C8F04A"/>
+</svg>
