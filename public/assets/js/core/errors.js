@@ -21,6 +21,17 @@ export const ERRORS = {
     message: 'This account exists, but has no data in the selected region. Pick the region you play on (for example EU or NA).',
     action: { label: 'Change region', href: '/settings#account' },
   },
+  bad_input: {
+    tone: 'warning',
+    title: "That doesn't look like a Riot ID",
+    message: 'Type it as Name#TAG, exactly as shown in VALORANT. The name is 3–16 characters and the tag after # is 3–5.',
+    action: { label: 'Edit Riot ID', href: '/settings#account' },
+  },
+  timeout: {
+    tone: 'error',
+    title: 'That took too long',
+    message: 'The server took too long to answer. Please try again.',
+  },
   no_rank: {
     tone: 'info',
     title: 'No competitive rank yet',
@@ -41,7 +52,7 @@ export const ERRORS = {
   rate_limited: {
     tone: 'warning',
     title: 'Slowing down for a moment',
-    message: 'The stats provider is limiting requests right now. Your last known stats stay on screen and Overtier retries automatically.',
+    message: 'The stats provider is limiting requests right now. Your last known stats stay on screen. Press Refresh in a minute to try again.',
   },
   upstream_down: {
     tone: 'error',
@@ -52,7 +63,12 @@ export const ERRORS = {
   network: {
     tone: 'error',
     title: "You're offline",
-    message: "Overtier couldn't reach the internet. Check your connection; we'll retry automatically.",
+    message: "Overtier couldn't reach the internet. Check your connection, then press Refresh.",
+  },
+  no_backend: {
+    tone: 'info',
+    title: 'No backend in local preview',
+    message: 'This copy is running from your computer without the Cloudflare backend. Use your live site to test real data.',
   },
   unknown: {
     tone: 'error',

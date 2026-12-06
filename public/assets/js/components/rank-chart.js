@@ -80,7 +80,7 @@ export function rankChart(root, history) {
         <line class="chart__cross" data-cross x1="0" x2="0" y1="${M.top}" y2="${M.top + ih}" visibility="hidden"/>
         <circle class="chart__dot" data-dot r="5" visibility="hidden"/>
         <circle class="chart__end" cx="${x(last)}" cy="${y(points[last].pos)}" r="4.5"/>
-        <text class="chart__xlabel" x="${M.left}" y="${H - 6}">${points.length - 1} games ago</text>
+        <text class="chart__xlabel" x="${M.left}" y="${H - 6}">${points.length - 1} ${points.length === 2 ? 'game' : 'games'} ago</text>
         <text class="chart__xlabel" x="${W - M.right}" y="${H - 6}" text-anchor="end">Latest</text>
       </svg>`);
     if (active >= 0) show(active);

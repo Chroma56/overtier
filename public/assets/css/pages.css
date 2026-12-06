@@ -156,6 +156,15 @@
 
 /* ── Settings ────────────────────────────────────────────────── */
 .settings { display: grid; gap: var(--s-4); max-width: 760px; }
+.connected { display: flex; align-items: center; gap: var(--s-4); padding: var(--s-4); border-radius: var(--r-md); background: var(--bg-1); border: 1px solid var(--line); flex-wrap: wrap; }
+.connected__body { flex: 1; min-width: 0; }
+.connected__name { font-size: var(--fs-lg); font-weight: 700; overflow-wrap: anywhere; }
+.account-form__row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s-4); align-items: end; }
+.consent { display: flex; gap: var(--s-3); align-items: flex-start; font-size: var(--fs-sm); color: var(--text-2); cursor: pointer; }
+.consent input { margin-top: 3px; width: 16px; height: 16px; accent-color: var(--accent); flex: none; }
+.form-error { padding: var(--s-3) var(--s-4); border-radius: var(--r-sm); font-size: var(--fs-sm); color: var(--text-2); background: color-mix(in srgb, var(--bad) 10%, transparent); border: 1px solid color-mix(in srgb, var(--bad) 35%, transparent); }
+.form-error strong { color: var(--text-1); }
+@media (max-width: 560px) { .account-form__row { grid-template-columns: 1fr; } }
 .custom-colour { display: inline-flex; align-items: center; gap: var(--s-2); cursor: pointer; }
 .custom-colour input { width: 34px; height: 34px; padding: 0; border: 1px solid var(--line-strong); border-radius: 9px; background: none; cursor: pointer; }
 .custom-colour input::-webkit-color-swatch-wrapper { padding: 3px; }

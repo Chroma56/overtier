@@ -89,7 +89,7 @@ export const PLATFORMS = Object.freeze([
 /** Error with a stable code the website can turn into a friendly message. */
 export class ProviderError extends Error {
   /**
-   * @param {'invalid_key'|'missing_key'|'not_found'|'invalid_region'|'rate_limited'|'upstream_down'|'bad_input'|'unknown'} code
+   * @param {'invalid_key'|'missing_key'|'not_found'|'invalid_region'|'no_rank'|'rate_limited'|'upstream_down'|'bad_input'|'unknown'} code
    * @param {string} message
    * @param {{status?:number, retryAfter?:number}} [meta]
    */

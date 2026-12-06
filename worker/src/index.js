@@ -4,12 +4,15 @@
 
 import { json, apiError, withHeaders, cachedJson } from './lib/http.js';
 import { handleHealth } from './routes/health.js';
+import { handleLookup, handleDashboard } from './routes/player.js';
 import { fetchCompetitiveTiers } from './providers/game-assets.js';
 import { REGIONS, PLATFORMS } from './providers/stats-provider.js';
 
 /** API route table: "METHOD /path" → handler(request, env, ctx, url) */
 const API_ROUTES = {
   'GET /api/health': handleHealth,
+  'GET /api/player/lookup': handleLookup,
+  'GET /api/player/dashboard': handleDashboard,
 
   'GET /api/meta': async () =>
     json({ app: 'Overtier', apiVersion: 1, regions: REGIONS, platforms: PLATFORMS }, 200, { cacheSeconds: 3600 }),

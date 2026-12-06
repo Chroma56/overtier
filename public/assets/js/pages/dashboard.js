@@ -1,5 +1,6 @@
 import { html, mount, icon, $, timeAgo } from '../core/dom.js';
 import { loadDashboard } from '../core/player-data.js';
+import { account } from '../core/account.js';
 import { describeError } from '../core/errors.js';
 import { loadTiers } from '../core/tiers.js';
 import { toast } from '../core/toast.js';
@@ -23,7 +24,10 @@ const REGION_LABEL = { eu: 'Europe', na: 'North America', ap: 'Asia Pacific', kr
 
 export function render(page) {
   const params = new URLSearchParams(location.search);
-  let preview = PREVIEWS.some(([v]) => v === params.get('preview')) ? params.get('preview') : 'demo';
+  // ?preview=… shows the labelled demo player; without it the connected account is used.
+  let preview = PREVIEWS.some(([v]) => v === params.get('preview')) ? params.get('preview') : null;
+  const demoMode = preview !== null;
+  const connected = account.get();
   let cleanupChart = () => {};
   let loadId = 0;
 
@@ -37,16 +41,19 @@ export function render(page) {
       <div class="row" data-head-actions></div>
     </header>
 
+    ${demoMode ? html`
     <div class="demo-bar card" role="note">
       <span class="badge badge--demo">Demo mode</span>
-      <p>You're looking at a <strong>fictional player</strong>. Connecting your own Riot ID arrives in Phase 3.</p>
+      <p>You're looking at a <strong>fictional player</strong>. ${connected
+        ? html`<a class="link" href="/dashboard">Back to ${connected.name}#${connected.tag}</a>`
+        : html`<a class="link" href="/settings#account">Connect your account</a> to see your own stats.`}</p>
       <label class="demo-bar__preview">
         <span class="field__hint">Preview state</span>
         <select class="select" data-preview aria-label="Preview a dashboard state">
           ${PREVIEWS.map(([v, label]) => html`<option value="${v}" ${v === preview ? html`selected` : ''}>${label}</option>`)}
         </select>
       </label>
-    </div>
+    </div>` : ''}
 
     <div data-body></div>
   `);
@@ -62,8 +69,8 @@ export function render(page) {
     try {
       const data = await loadDashboard({ preview });
       if (id !== loadId) return;
-      await draw(data);
-      if (manual) toast.success('Stats refreshed', 'Demo data reloaded.');
+      await draw(data, data.stale?.reason ?? null);
+      if (manual) toast.success('Stats refreshed', data.source === 'demo' ? 'Demo data reloaded.' : 'Shared cache updates at most once a minute.');
     } catch (err) {
       if (id !== loadId) return;
       if (err?.lastKnown) await draw(err.lastKnown, err.code);
@@ -79,7 +86,10 @@ export function render(page) {
     const sessRR = netRR(sessionMatches.map((m) => m.matchId), d.history);
     const historyById = new Map(d.history.map((h) => [h.matchId, h]));
     const rank = d.rank;
-    const toNext = rank.tier >= 24 || !Number.isFinite(rank.rr) ? null : 100 - rank.rr;
+    const ranked = rank.tier >= 3;
+    const showProgress = ranked && rank.tier < 24 && Number.isFinite(rank.rr);
+    const toNext = showProgress ? Math.max(0, 100 - rank.rr) : null;
+    const placementsLeft = rank.gamesNeededForRating > 0 ? rank.gamesNeededForRating : 0;
 
     mount(headActions, html`
       <span class="badge ${d.source === 'demo' ? 'badge--demo' : 'badge--accent'}">${d.source === 'demo' ? 'Demo data' : 'Live'}</span>
@@ -94,6 +104,11 @@ export function render(page) {
         <div class="alert alert--${stale.tone}" role="status">
           ${icon('alert', 'alert__icon')}
           <div><strong>${stale.title}.</strong> ${stale.message} <span class="muted">Showing stats from ${timeAgo(d.stale.since)}.</span></div>
+        </div>` : ''}
+      ${d.partial ? html`
+        <div class="alert alert--warning" role="status">
+          ${icon('info', 'alert__icon')}
+          <div><strong>Some data is temporarily missing.</strong> Your rank is up to date, but match history or RR history couldn't be loaded. It will fill in on the next refresh.</div>
         </div>` : ''}
 
       <div class="dash ${stale ? 'is-stale' : ''}">
@@ -115,9 +130,10 @@ export function render(page) {
                 <span class="num rank__rr-value">${Number.isFinite(rank.rr) ? rank.rr : '—'}</span><span class="rank__rr-unit">RR</span>
                 ${Number.isFinite(rank.lastChange) ? html`<span class="delta ${rank.lastChange >= 0 ? 'is-up' : 'is-down'} num">${signed(rank.lastChange)} last game</span>` : ''}
               </div>
-              ${Number.isFinite(rank.rr) && rank.tier < 24 ? html`
+              ${showProgress ? html`
                 <div class="rank__bar" role="progressbar" aria-label="Progress to next rank" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${rank.rr}"><i style="transform:scaleX(${Math.min(100, rank.rr) / 100})"></i></div>
                 <div class="muted rank__next">${toNext} RR to ${tierName(rank.tier + 1)}</div>` : ''}
+              ${placementsLeft ? html`<div class="muted rank__next">${placementsLeft} placement ${placementsLeft === 1 ? 'game' : 'games'} left</div>` : ''}
               ${rank.leaderboardRank ? html`<div class="muted rank__next">Leaderboard #${rank.leaderboardRank}</div>` : ''}
             </div>
           </div>
@@ -133,12 +149,14 @@ export function render(page) {
         <section class="tiles" aria-label="Key statistics">
           ${tile('Win rate', d.season?.games ? pct(d.season.wins / d.season.games * 100) : '—',
             d.season?.games ? `${d.season.wins}W ${d.season.games - d.season.wins}L this act` : 'No games this act')}
-          ${tile('Average K/D', kdText(agg.kd), `${agg.kills} kills · ${agg.deaths} deaths · last ${agg.games}`)}
+          ${tile('Average K/D', kdText(agg.kd), agg.kd.perfect
+            ? `${agg.kills} kills · no deaths · last ${agg.games}`
+            : `${agg.kills} kills · ${agg.deaths} deaths · last ${agg.games}`)}
           ${tile('Headshot %', agg.headshotPct === null ? '—' : pct(agg.headshotPct), `Of all hits · last ${agg.games} games`)}
           ${tile('Session', d.session?.active ? html`<span class="num">${sess.wins}W ${sess.losses}L</span>` : '—',
             d.session?.active
               ? html`<span class="${sessRR.value > 0 ? 'is-up' : sessRR.value < 0 ? 'is-down' : ''}">${sessRR.value === null ? 'RR —' : `${signed(sessRR.value)} RR`}</span>${sessRR.complete ? '' : ' (partial)'} · started ${timeAgo(d.session.startedAt)}`
-              : 'No session running', true)}
+              : d.source === 'live' ? 'Session tracking arrives in Phase 7' : 'No session running', true)}
         </section>
 
         <section class="card chart-card" aria-labelledby="chart-title">
@@ -162,7 +180,7 @@ export function render(page) {
                   <div class="agent__body">
                     <div class="agent__top"><strong>${a.agent}</strong><span class="num muted">${a.games} ${a.games === 1 ? 'game' : 'games'}</span></div>
                     <div class="agent__bar" aria-hidden="true"><i style="transform:scaleX(${a.games / agg.topAgents[0].games})"></i></div>
-                    <div class="agent__meta muted"><span class="num">${pct(a.winRate)}</span> win · <span class="num">${kdText(a.kd)}</span> K/D</div>
+                    <div class="agent__meta muted"><span class="num">${pct(a.winRate)}</span> win · <span class="num">${kdText(a.kd)}</span> K/D${a.kd.perfect ? ' (no deaths)' : ''}</div>
                   </div>
                 </li>`)}
             </ol>` : html`<p class="muted">No recent matches.</p>`}
@@ -172,7 +190,8 @@ export function render(page) {
           <div class="card__head"><h2 class="card__title" id="matches-title">Recent matches</h2>
             ${agg.bestMatch ? html`<span class="muted small">Best: ${agg.bestMatch.agent} on ${agg.bestMatch.map}, <span class="num">${Math.round(agg.bestMatch.acs)}</span> ACS</span>` : ''}
           </div>
-          <table class="mtable">
+          ${d.matches.length === 0 ? html`<p class="muted">No recent competitive matches found.</p>` : ''}
+          <table class="mtable" ${d.matches.length === 0 ? html`hidden` : ''}>
             <thead><tr>
               <th scope="col"><span class="sr-only">Result</span></th><th scope="col">Map · Agent</th><th scope="col">Score</th>
               <th scope="col">K / D / A</th><th scope="col" class="hide-sm">HS%</th><th scope="col" class="hide-sm">ACS</th><th scope="col">RR</th><th scope="col" class="hide-sm">When</th>
@@ -210,7 +229,11 @@ export function render(page) {
         <span class="empty-state__icon empty-state__icon--${e.tone}">${icon(e.tone === 'info' ? 'info' : 'alert')}</span>
         <h2>${e.title}</h2>
         <p class="muted">${e.message}</p>
-        ${e.action ? html`<a class="btn btn--primary" href="${e.action.href}">${e.action.label} ${icon('arrow')}</a>` : ''}
+        <div class="row" style="justify-content:center">
+          ${e.action ? html`<a class="btn btn--primary" href="${e.action.href}">${e.action.label} ${icon('arrow')}</a>` : ''}
+          ${!demoMode && code === 'no_account' ? html`<a class="btn" href="/dashboard?preview=demo">Explore the demo</a>` : ''}
+          ${!demoMode && code !== 'no_account' ? html`<button type="button" class="btn" data-refresh>${icon('refresh')} Try again</button>` : ''}
+        </div>
       </div>
     `);
   }
@@ -219,7 +242,7 @@ export function render(page) {
     if (e.target.matches('[data-preview]')) {
       preview = e.target.value;
       const url = new URL(location.href);
-      if (preview === 'demo') url.searchParams.delete('preview'); else url.searchParams.set('preview', preview);
+      url.searchParams.set('preview', preview);
       history.replaceState({}, '', url);
       load();
     } else if (e.target.name === 'chart-view') {
@@ -253,9 +276,10 @@ function emblem(tiers, tier, cls) {
 
 const pct = (v) => (Number.isFinite(v) ? `${Math.round(v)}%` : '—');
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+// With zero deaths the ratio equals the kill count; the "no deaths" note is shown separately.
 function kdText(kd) {
   if (!kd || kd.value === null) return '—';
-  return kd.perfect ? `${kd.value} (no deaths)` : kd.value.toFixed(2);
+  return kd.value.toFixed(2);
 }
 
 function skeleton() {

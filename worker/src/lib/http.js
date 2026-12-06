@@ -50,16 +50,54 @@ export async function fetchWithTimeout(url, init = {}, timeoutMs = 6000) {
  * visitor and every OBS source in the same data centre until `ttlSeconds` passes.
  * `producer` must return a plain JSON-serialisable value or throw.
  */
-export async function cachedJson(ctx, cacheKey, ttlSeconds, producer) {
-  const cache = caches.default;
-  const keyRequest = new Request(`https://cache.overtier.internal/${encodeURIComponent(cacheKey)}`);
-  const hit = await cache.match(keyRequest);
-  if (hit) return { value: await hit.json(), cached: true };
+const inflight = new Map();
 
-  const value = await producer();
-  const stored = new Response(JSON.stringify(value), {
+export async function cachedJson(ctx, cacheKey, ttlSeconds, producer) {
+  const hit = await cacheGet(cacheKey);
+  if (hit !== null) return { value: hit, cached: true };
+
+  // Identical requests arriving at the same time share ONE upstream call.
+  if (inflight.has(cacheKey)) return { value: await inflight.get(cacheKey), cached: true };
+  const promise = producer();
+  inflight.set(cacheKey, promise);
+  try {
+    const value = await promise;
+    ctx.waitUntil(cachePut(cacheKey, value, ttlSeconds));
+    return { value, cached: false };
+  } finally {
+    inflight.delete(cacheKey);
+  }
+}
+
+const cacheUrl = (key) => new Request(`https://cache.overtier.internal/${encodeURIComponent(key)}`);
+
+/** Read a JSON value from the edge cache, or null. */
+export async function cacheGet(key) {
+  const hit = await caches.default.match(cacheUrl(key));
+  return hit ? hit.json() : null;
+}
+
+/** Store a JSON value in the edge cache for ttlSeconds. */
+export function cachePut(key, value, ttlSeconds) {
+  return caches.default.put(cacheUrl(key), new Response(JSON.stringify(value), {
     headers: { 'Content-Type': 'application/json', 'Cache-Control': `public, max-age=${ttlSeconds}` },
-  });
-  ctx.waitUntil(cache.put(keyRequest, stored));
-  return { value, cached: false };
+  }));
+}
+
+/**
+ * Simple per-visitor limit (per Worker instance): `limit` requests per minute per IP.
+ * A first line of defence; stronger, global limits arrive in Phase 10.
+ */
+const hits = new Map();
+export function tooManyRequests(request, limit = 30) {
+  const ip = request.headers.get('CF-Connecting-IP') ?? 'unknown';
+  const now = Date.now();
+  const entry = hits.get(ip);
+  if (!entry || now - entry.start > 60000) {
+    hits.set(ip, { start: now, count: 1 });
+    if (hits.size > 5000) hits.clear(); // keep memory bounded
+    return false;
+  }
+  entry.count++;
+  return entry.count > limit;
 }
