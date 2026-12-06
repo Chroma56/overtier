@@ -75,6 +75,33 @@ export async function render(page) {
       </figure>
     </section>
 
+    <section class="section" id="how" aria-labelledby="how-title">
+      <div class="section__head">
+        <span class="eyebrow">How it works</span>
+        <h2 id="how-title">From Riot ID to on-stream in three steps</h2>
+      </div>
+      <ol class="steps">
+        <li class="card step">
+          <span class="step__num num">01</span>
+          <h3>Connect</h3>
+          <p class="muted">Enter your Riot ID and region. No Riot password, ever. You choose what's shown.</p>
+          <a class="step__link" href="/dashboard">See the dashboard demo ${icon('arrow')}</a>
+        </li>
+        <li class="card step">
+          <span class="step__num num">02</span>
+          <h3>Design</h3>
+          <p class="muted">Start from a template in HUD Studio, then change colours, layout and which stats appear.</p>
+          <a class="step__link" href="/studio">Open HUD Studio ${icon('arrow')}</a>
+        </li>
+        <li class="card step">
+          <span class="step__num num">03</span>
+          <h3>Go live</h3>
+          <p class="muted">Paste your private overlay link into an OBS browser source. It updates by itself after each match.</p>
+          <a class="step__link" href="/help#obs">OBS setup guide ${icon('arrow')}</a>
+        </li>
+      </ol>
+    </section>
+
     <section class="section" id="features" aria-labelledby="features-title">
       <div class="section__head">
         <span class="eyebrow">Toolkit</span>

@@ -8,12 +8,12 @@
 > Overtier is an independent community project. It is not affiliated with or endorsed by Riot Games.
 > VALORANT and Riot Games are trademarks or registered trademarks of Riot Games, Inc.
 
-## Status: Phase 1 of 11 complete
+## Status: Phase 2 of 11 complete
 
 | Phase | What | State |
 |---|---|---|
 | 1 | Architecture, branding, app shell, status page | ✅ |
-| 2 | Homepage polish, navigation, dashboard design | ⏳ |
+| 2 | Homepage polish, navigation, dashboard design (demo data) | ✅ |
 | 3 | HenrikDev API integration | |
 | 4 | Live rank and match tracking | |
 | 5 | HUD Studio and 10 original templates | |

@@ -48,7 +48,7 @@ export function render(page) {
         </div>
       </section>
 
-      <section class="card stack" aria-labelledby="account-title">
+      <section class="card stack" id="account" aria-labelledby="account-title">
         <h2 id="account-title" class="card__title">Account &amp; connections</h2>
         <p class="muted">Sign in with Twitch, connect your Riot ID and manage your HenrikDev API key.</p>
         <span class="badge">Arrives in Phases 3 and 8</span>
