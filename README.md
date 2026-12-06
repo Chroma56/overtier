@@ -42,6 +42,7 @@
 - Player statistics: [HenrikDev unofficial VALORANT API](https://github.com/Henrik-3/unofficial-valorant-api)
 - Game assets: [valorant-api.com](https://valorant-api.com)
 
+
 ## Licence
 
 The source code is MIT-licensed (see `LICENSE`). Game assets and trademarks belong to their owners and are **not** covered by this licence.
