@@ -15,6 +15,7 @@ import { json, apiError, readJson, tooManyRequests } from '../lib/http.js';
 import { sha256Hex, TOKEN_PATTERN } from '../lib/crypto.js';
 import { getDashboardData, UUID, REGION_IDS, PLATFORM_IDS } from './player.js';
 import { isSessionMatch, summariseSession } from '../../../public/assets/js/shared/session.js';
+import { resolveOwner } from './auth.js';
 
 const noDb = () => apiError('db_not_configured', 'Sessions need the database. See the setup guide, Step 5.', 503);
 const sameOrigin = (request, url) => { const o = request.headers.get('Origin'); return !o || o === url.origin; };
@@ -91,7 +92,7 @@ async function guard(request, env, url, { write = false } = {}) {
   if (!env.DB) return { error: noDb() };
   if (write && !sameOrigin(request, url)) return { error: apiError('forbidden', 'Cross-site request blocked.', 403) };
   if (tooManyRequests(request, write ? 20 : 120, write ? 'session-write' : 'session-read')) return { error: apiError('rate_limited', 'Too many requests. Please wait a minute.', 429) };
-  const owner = await ownerHashFrom(request);
+  const owner = await resolveOwner(request, env); // your account when signed in, else this browser
   if (!owner) return { error: apiError('forbidden', 'This browser has no session key.', 403) };
   return { owner };
 }

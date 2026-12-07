@@ -4,6 +4,7 @@ import { toast } from '../core/toast.js';
 import { account } from '../core/account.js';
 import { lookupAccount } from '../core/player-data.js';
 import { describeError } from '../core/errors.js';
+import { auth } from '../core/auth.js';
 
 const REGIONS = [['eu', 'Europe'], ['na', 'North America'], ['ap', 'Asia Pacific'], ['kr', 'Korea'], ['br', 'Brazil'], ['latam', 'Latin America']];
 const regionLabel = (id) => REGIONS.find(([r]) => r === id)?.[1] ?? id;
@@ -72,10 +73,9 @@ export function render(page) {
       </section>
 
 
-      <section class="card stack" aria-labelledby="twitch-title">
-        <h2 id="twitch-title" class="card__title">Twitch</h2>
-        <p class="muted">Sign in with Twitch to save overlays and set up chat commands.</p>
-        <span class="badge">Arrives in Phase 8</span>
+      <section class="card stack" id="twitch" aria-labelledby="twitch-title">
+        <h2 id="twitch-title" class="card__title">Twitch account</h2>
+        <div data-twitch><div class="skel" style="height:40px"></div></div>
       </section>
 
       <section class="card stack" id="privacy" aria-labelledby="privacy-title">
@@ -193,6 +193,68 @@ export function render(page) {
   });
 
   drawAccount();
+
+  // ── Twitch account (Phase 8) ────────────────────────────────────────────
+  const twitchRoot = $('[data-twitch]', page);
+  const AUTH_MESSAGES = {
+    signed_in: ['success', 'Signed in with Twitch', 'Your sessions and bot link now follow your account.'],
+    cancelled: ['info', 'Sign-in cancelled', 'Nothing was changed.'],
+    state_mismatch: ['error', 'Sign-in could not be verified', 'Please try again. If it keeps happening, clear cookies for this site.'],
+    failed: ['error', 'Sign-in failed', 'Twitch did not complete the sign-in. Please try again.'],
+    not_configured: ['warning', 'Twitch sign-in is not set up yet', 'The site owner needs to add the Twitch Client ID and Secret in Cloudflare.'],
+  };
+
+  async function drawTwitch() {
+    const { configured, user } = await auth.me(true);
+    if (user) {
+      mount(twitchRoot, html`
+        <div class="connected">
+          ${user.avatar ? html`<img class="player__avatar player__avatar--card" src="${user.avatar}" alt="" width="52" height="52">` : html`<div class="player__avatar" aria-hidden="true">${user.displayName.slice(0, 1).toUpperCase()}</div>`}
+          <div class="connected__body"><div class="connected__name">${user.displayName}</div><div class="muted small">Signed in with Twitch (twitch.tv/${user.login})</div></div>
+          <span class="badge badge--ok"><span class="dot"></span>Signed in</span>
+        </div>
+        <p class="muted small">Your sessions, OBS links and chat-command link belong to your account, so they work on any computer where you sign in. Overtier does not keep any access to your Twitch account.</p>
+        <div class="row">
+          <button type="button" class="btn" data-logout>Sign out</button>
+          <button type="button" class="btn btn--ghost btn--danger" data-delete-account>Delete account and data</button>
+        </div>`);
+      return;
+    }
+    mount(twitchRoot, html`
+      <p class="muted">Sign in to keep your sessions, OBS links and chat commands on your account instead of only this browser. You log in on Twitch's own page; Overtier never sees your password and keeps no access to your Twitch account afterwards.</p>
+      ${configured
+        ? html`<div><a class="btn btn--primary btn--twitch" href="${auth.loginUrl}" data-external>Sign in with Twitch</a></div>`
+        : html`<span class="badge">Not set up yet: the Twitch app keys need adding in Cloudflare</span>`}`);
+  }
+
+  twitchRoot.addEventListener('click', async (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    if (b.matches('[data-logout]')) {
+      await auth.logout().catch(() => {});
+      toast.info('Signed out');
+      drawTwitch();
+    } else if (b.matches('[data-delete-account]')) {
+      if (!confirm('Delete your Overtier account? This permanently deletes your sessions and history, your chat-command link and your OBS links. It cannot be undone.')) return;
+      try {
+        await auth.deleteAccount();
+        toast.success('Account deleted', 'Everything linked to it has been removed.');
+      } catch (err) {
+        toast.error('Could not delete the account', err.message);
+      }
+      drawTwitch();
+    }
+  });
+
+  // Coming back from Twitch: show the result, then link this browser's data to the account.
+  const authResult = new URLSearchParams(location.search).get('auth');
+  if (authResult && AUTH_MESSAGES[authResult]) {
+    const [tone, title, msg] = AUTH_MESSAGES[authResult];
+    toast[tone](title, msg);
+    history.replaceState({}, '', '/settings#twitch');
+    if (authResult === 'signed_in') auth.adopt().catch(() => {});
+  }
+  drawTwitch();
 
   const syncSwatches = (hex) => {
     $$('[data-accent]', page).forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.accent === hex)));

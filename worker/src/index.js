@@ -7,6 +7,8 @@ import { handleHealth } from './routes/health.js';
 import { handleLookup, handleDashboard } from './routes/player.js';
 import { handleMatch } from './routes/match.js';
 import { handleActive, handleStart, handleEnd, handleReset, handleHistory, handleDeleteSession } from './routes/sessions.js';
+import { handleLogin, handleCallback, handleMe, handleAdopt, handleLogout, handleDeleteAccount } from './routes/auth.js';
+import { handleGetLink, handleCreateLink, handleSaveLink, handleRegenerateLink, handleDeleteLink, handleBotCommand } from './routes/commands.js';
 import { handleCreate, handleUpdate, handleRegenerate, handleDelete, handleFeed } from './routes/overlays.js';
 
 /** Routes with a value in the path: [method, pattern, handler(request, env, ctx, url, params)] */
@@ -16,6 +18,10 @@ const PARAM_ROUTES = [
   ['POST', /^\/api\/overlays\/([0-9a-f-]{36})\/regenerate$/i, handleRegenerate],
   ['GET', /^\/api\/overlay-feed\/([A-Za-z0-9_-]{43})$/, handleFeed],
   ['DELETE', /^\/api\/sessions\/([0-9a-f-]{36})$/i, handleDeleteSession],
+  ['PUT', /^\/api\/commands\/link\/([0-9a-f-]{36})$/i, handleSaveLink],
+  ['DELETE', /^\/api\/commands\/link\/([0-9a-f-]{36})$/i, handleDeleteLink],
+  ['POST', /^\/api\/commands\/link\/([0-9a-f-]{36})\/regenerate$/i, handleRegenerateLink],
+  ['GET', /^\/api\/cmd\/([A-Za-z0-9_-]{43})\/([A-Za-z]{2,12})$/, handleBotCommand],
 ];
 import { fetchCompetitiveTiers, fetchAgents, fetchMaps } from './providers/game-assets.js';
 import { REGIONS, PLATFORMS } from './providers/stats-provider.js';
@@ -32,6 +38,14 @@ const API_ROUTES = {
   'POST /api/sessions/start': handleStart,
   'POST /api/sessions/end': handleEnd,
   'POST /api/sessions/reset': handleReset,
+  'GET /api/auth/twitch/login': handleLogin,
+  'GET /api/auth/twitch/callback': handleCallback,
+  'GET /api/auth/me': handleMe,
+  'POST /api/auth/adopt': handleAdopt,
+  'POST /api/auth/logout': handleLogout,
+  'POST /api/auth/delete': handleDeleteAccount,
+  'GET /api/commands/link': handleGetLink,
+  'POST /api/commands/link': handleCreateLink,
 
   'GET /api/meta': async () =>
     json({ app: 'Overtier', apiVersion: 1, regions: REGIONS, platforms: PLATFORMS }, 200, { cacheSeconds: 3600 }),

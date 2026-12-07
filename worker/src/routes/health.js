@@ -37,7 +37,9 @@ async function runChecks(env) {
       detail: database === null ? 'Database is connected in a later phase.' : database.ok ? 'D1 responding.' : 'D1 query failed.',
       latencyMs: database?.ms,
     },
-    { id: 'auth', name: 'Authentication', state: 'not_configured', detail: 'Twitch sign-in arrives in Phase 8.' },
+    env.TWITCH_CLIENT_ID && env.TWITCH_CLIENT_SECRET
+      ? { id: 'auth', name: 'Authentication (Twitch)', state: 'operational', detail: 'Sign in with Twitch is configured.' }
+      : { id: 'auth', name: 'Authentication (Twitch)', state: 'not_configured', detail: 'Add the Twitch Client ID and Secret in Cloudflare (setup guide, Step 6).' },
     {
       id: 'overlay',
       name: 'Overlay service',

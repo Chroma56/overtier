@@ -73,8 +73,13 @@ export function render(page) {
 
         <article class="card doc" id="commands">
           <h2>Twitch chat commands</h2>
-          <p class="muted">Setup steps for Nightbot, StreamElements and Streamer.bot.</p>
-          <span class="badge">Arrives in Phase 8</span>
+          <ol>
+            <li>Open the <a href="/commands">Command Centre</a> and click <strong>Create bot link</strong>.</li>
+            <li>Choose your bot: Nightbot, StreamElements or Streamer.bot. Step-by-step instructions appear on the page.</li>
+            <li>For Nightbot and StreamElements, click <strong>Copy … command</strong> next to each command and paste it into your Twitch chat.</li>
+            <li>Edit any reply and click <strong>Save replies</strong>. Changes apply immediately, with no need to re-add the commands.</li>
+          </ol>
+          <p class="note">Commands: !rank, !rr, !peak, !wl, !kd, !hs, !winrate, !lastgame, !session and !rankup. Replies are always one short line and can never start with "/" or ".", so they can't trigger moderator commands.</p>
         </article>
       </div>
     </div>

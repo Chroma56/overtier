@@ -75,6 +75,20 @@ OBS links are saved in a free Cloudflare **D1** database, so they keep working w
 
 ✅ **Check:** after the update deploys, **Status** shows **Database: Operational** and **Overlay service: Operational**.
 
+## Step 6: Twitch sign-in (from Phase 8)
+
+1. Go to <https://dev.twitch.tv/console> and click **Register Your Application**.
+   - **Name:** `Overtier` (or another name that's free)
+   - **OAuth Redirect URLs:** `https://<your-site>.workers.dev/api/auth/twitch/callback`
+   - **Category:** Website Integration · **Client Type:** Confidential
+2. Click **Manage** on the app. Copy the **Client ID**, click **New Secret** and copy the **Client Secret**.
+3. In Cloudflare, open **Workers & Pages → overtier → Settings → Variables and Secrets**, then **+ Add** twice, both with **Type: Secret**:
+   - `TWITCH_CLIENT_ID`: the Client ID
+   - `TWITCH_CLIENT_SECRET`: the Client Secret
+4. Click **Deploy**. The Status page should show **Authentication (Twitch): Operational**.
+
+The Client Secret goes **only** into Cloudflare, never into GitHub or chat.
+
 ## Making changes later
 
 Every time a file changes on GitHub, Cloudflare redeploys automatically within about a minute.

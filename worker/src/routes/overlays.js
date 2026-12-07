@@ -15,7 +15,8 @@ import { TEMPLATES } from '../../../public/assets/js/overlay/templates.js';
 import { sanitizeConfig } from '../../../public/assets/js/overlay/model.js';
 import { getDashboardData, providerFailure, UUID, REGION_IDS, PLATFORM_IDS } from './player.js';
 import { ProviderError } from '../providers/stats-provider.js';
-import { ownerHashFrom, findActive, syncAndSummarise } from './sessions.js';
+import { findActive, syncAndSummarise } from './sessions.js';
+import { resolveOwner } from './auth.js';
 
 const noDb = () => apiError('db_not_configured', 'Overlay links need the database. See the setup guide, Step 5.', 503);
 
@@ -114,7 +115,7 @@ export async function handleDelete(request, env, ctx, url, [id]) {
 
 /** Remember which browser (session owner) an overlay belongs to, so it can show that streamer's session. */
 async function linkOwner(env, request, overlayId) {
-  const owner = await ownerHashFrom(request);
+  const owner = await resolveOwner(request, env).catch(() => null);
   if (!owner) return;
   await env.DB.prepare('INSERT INTO overlay_owners (overlay_id, owner_key_hash) VALUES (?, ?) ON CONFLICT(overlay_id) DO UPDATE SET owner_key_hash = excluded.owner_key_hash')
     .bind(overlayId, owner).run().catch(() => {}); // table missing (old database) → sessions just don't show
