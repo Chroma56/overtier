@@ -44,7 +44,10 @@ export function createHenrikProvider(apiKey) {
     let body = null;
     try { body = await res.json(); } catch { /* non-JSON error page */ }
 
-    if (res.ok && body && body.data !== undefined) return body.data;
+    if (res.ok && body && body.data !== undefined && body.data !== null) return body.data;
+    // HenrikDev sometimes answers 200 with no data (e.g. while Riot's API is struggling):
+    // treat it as a temporary provider problem so last known stats are shown instead.
+    if (res.ok) throw new ProviderError('upstream_down', `HenrikDev returned no data for ${path.split('?')[0].split('/').slice(0, 4).join('/')}.`, { status: 503 });
     throw mapError(res, body);
   }
 

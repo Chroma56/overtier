@@ -66,7 +66,15 @@ export async function getDashboardData(env, ctx, args) {
     const { value, cached } = await cachedJson(ctx, cacheKey, DASH_TTL, () => buildDashboard(provider, args, ctx));
     if (!cached) ctx.waitUntil(Promise.all([cachePut(lastGoodKey, value, LAST_GOOD_TTL), recordProvider(true)]));
     return value;
-  } catch (err) {
+  } catch (caught) {
+    // Unexpected data from the provider (a bug or an odd response) must not break the page:
+    // log it in full for diagnosis, then handle it like a temporary outage (last known stats).
+    let err = caught;
+    if (!(err instanceof ProviderError)) {
+      console.error('Dashboard build failed:', err?.step ?? 'unknown step', err?.stack ?? String(err));
+      err = new ProviderError('upstream_down', `Unexpected stats data (${err?.step ?? 'unknown'} step).`, { status: 503 });
+      err.step = caught?.step ?? null;
+    }
     if (err instanceof ProviderError && ['rate_limited', 'upstream_down'].includes(err.code)) {
       const last = await cacheGet(lastGoodKey);
       if (last) {
@@ -83,10 +91,10 @@ export { providerFailure, UUID, REGION_IDS, PLATFORM_IDS };
 /** Fetch everything the dashboard needs and assemble our DashboardData format. */
 async function buildDashboard(provider, args, ctx) {
   // Rank first: if the player has no rank data we stop early and save requests.
-  const rank = await provider.getRank(args);
+  const rank = await step('rank', () => provider.getRank(args));
   const [history, matches, profile] = await Promise.all([
-    provider.getRankHistory(args).catch(softFail),
-    provider.getCompetitiveMatches(args).catch(softFail),
+    step('history', () => provider.getRankHistory(args)).catch(softFail),
+    step('matches', () => provider.getCompetitiveMatches(args)).catch(softFail),
     loadProfile(provider, args.puuid, ctx), // player card + level; cached for an hour
   ]);
 
@@ -140,6 +148,19 @@ async function loadProfile(provider, puuid, ctx) {
   }
 }
 
+/** Run one step and tag unexpected errors with its name (for the logs). */
+async function step(name, fn) {
+  try {
+    return await fn();
+  } catch (err) {
+    if (!(err instanceof ProviderError) && err && typeof err === 'object') {
+      console.error(`Stats step "${name}" failed:`, err.stack ?? String(err));
+      err.step = name;
+    }
+    throw err;
+  }
+}
+
 // History or match list failing shouldn't hide the rank; the UI shows those panels as unavailable.
 // Key/limit problems still fail the whole request so the user sees the real cause.
 function softFail(err) {
@@ -150,10 +171,10 @@ function softFail(err) {
 function providerFailure(err, ctx) {
   if (err instanceof ProviderError) {
     if (['upstream_down', 'rate_limited', 'invalid_key', 'missing_key'].includes(err.code)) ctx.waitUntil(recordProvider(false, err.code));
-    const extra = err.retryAfter ? { retryAfter: err.retryAfter } : {};
+    const extra = { ...(err.retryAfter ? { retryAfter: err.retryAfter } : {}), ...(err.step ? { step: err.step } : {}) };
     return apiError(err.code, err.message, err.status, extra);
   }
-  console.error('player route error:', err?.message ?? String(err));
+  console.error('player route error:', err?.stack ?? String(err));
   return apiError('internal', 'Something went wrong on our side.', 500);
 }
 
