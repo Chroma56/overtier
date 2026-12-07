@@ -150,6 +150,38 @@
 .empty-state__icon--warning { color: var(--warn); }
 .empty-state__icon--error { color: var(--bad); }
 
+/* Session Tracker */
+.sx-start { display: flex; align-items: center; justify-content: space-between; gap: var(--s-6); flex-wrap: wrap; }
+.sx-start h2 { font-size: var(--fs-xl); margin-bottom: var(--s-2); }
+.sx-start p { max-width: 60ch; }
+.sx-live { display: grid; gap: var(--s-5); }
+.sx-live__head { display: flex; justify-content: space-between; align-items: center; gap: var(--s-4); flex-wrap: wrap; }
+.sx-when { margin-top: 6px; }
+.sx-journey { display: flex; align-items: center; gap: var(--s-5); flex-wrap: wrap; }
+.sx-rank { display: flex; align-items: center; gap: var(--s-3); }
+.sx-rank img { width: 48px; height: 48px; object-fit: contain; }
+.sx-rank__blank { width: 48px; height: 48px; border-radius: 12px; background: var(--bg-3); }
+.sx-rank__name { font-weight: 700; }
+.sx-arrow { font-size: 1.4rem; color: var(--text-muted); }
+.sx-tiles { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.sx-highlights { display: flex; gap: var(--s-8); flex-wrap: wrap; font-size: var(--fs-sm); }
+.sx-hl { display: grid; gap: 4px; }
+.sx-hl strong { color: var(--text-1); }
+.sx-agent { display: flex; align-items: center; gap: 6px; }
+.sx-agent img { border-radius: 5px; }
+.sx-h2 { font-size: var(--fs-lg); margin: var(--s-8) 0 var(--s-3); }
+.sx-h3 { font-size: var(--fs-sm); color: var(--text-2); font-weight: 600; letter-spacing: 0.04em; }
+.sx-matches { margin-top: calc(-1 * var(--s-2)); }
+.sx-history { display: grid; gap: var(--s-2); }
+.sx-past { padding: 0; }
+.sx-past summary { display: flex; align-items: center; gap: var(--s-5); padding: var(--s-4) var(--s-5); cursor: pointer; list-style: none; flex-wrap: wrap; font-size: var(--fs-sm); }
+.sx-past summary::-webkit-details-marker { display: none; }
+.sx-past summary:hover { background: rgb(255 255 255 / 0.02); }
+.sx-past__date { flex: 1; min-width: 180px; }
+.sx-past__body { display: grid; gap: var(--s-4); padding: 0 var(--s-5) var(--s-5); }
+@media (max-width: 1100px) { .sx-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 600px) { .sx-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
 /* Responsive */
 @media (max-width: 1180px) {
   .player { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }

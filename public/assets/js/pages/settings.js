@@ -71,6 +71,7 @@ export function render(page) {
         <div data-account></div>
       </section>
 
+
       <section class="card stack" aria-labelledby="twitch-title">
         <h2 id="twitch-title" class="card__title">Twitch</h2>
         <p class="muted">Sign in with Twitch to save overlays and set up chat commands.</p>
@@ -236,4 +237,5 @@ export function render(page) {
       toast.success('Saved', `Checking for new matches every ${e.target.parentElement.textContent.trim()}.`);
     }
   });
+
 }

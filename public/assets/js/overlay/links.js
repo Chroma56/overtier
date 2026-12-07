@@ -4,6 +4,7 @@
 
 import { api } from '../core/api.js';
 import { account } from '../core/account.js';
+import { ownerHeader } from '../core/owner.js';
 
 const KEY = 'overtier.links.v1';
 const TOKEN = /^[A-Za-z0-9_-]{43}$/;
@@ -37,7 +38,8 @@ export const links = {
   async create(presetId, config) {
     const p = player();
     if (!p) throw Object.assign(new Error('Connect your account first.'), { code: 'no_account' });
-    const res = await api.send('POST', '/api/overlays', { config, player: p });
+    // The owner header lets this overlay show your live session (Phase 7).
+    const res = await api.send('POST', '/api/overlays', { config, player: p }, ownerHeader());
     const rec = { id: res.id, token: res.token, editKey: res.editKey, createdAt: new Date().toISOString() };
     const all = readAll();
     all[presetId] = rec;
@@ -49,7 +51,7 @@ export const links = {
   async update(presetId, config) {
     const rec = this.get(presetId);
     if (!rec) return false;
-    await api.send('PUT', `/api/overlays/${rec.id}`, { config, player: player() ?? undefined }, { 'X-Edit-Key': rec.editKey });
+    await api.send('PUT', `/api/overlays/${rec.id}`, { config, player: player() ?? undefined }, { 'X-Edit-Key': rec.editKey, ...ownerHeader() });
     return true;
   },
 

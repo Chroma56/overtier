@@ -12,12 +12,13 @@
 //   season:   { short, wins, games } | null
 //   history:  [{ matchId, date, tier, tierName, rr, change }]       oldest → newest
 //   matches:  [MatchSummary]                                         newest → oldest
-//   session:  { active, startedAt } | null
+//   session:  session summary from shared/session.js (summariseSession) | null
 // }
 
 import { demoDashboard } from '../data/demo.js';
 import { api } from './api.js';
 import { account } from './account.js';
+import { sessions } from './sessions.js';
 
 /** Thrown with a code from core/errors.js. `lastKnown` = data we can still show (stale). */
 export class DataError extends Error {
@@ -43,8 +44,10 @@ export async function loadDashboard({ preview = null } = {}) {
   if (!acct) throw new DataError('no_account');
 
   const q = new URLSearchParams({ puuid: acct.puuid, region: acct.region, platform: acct.platform });
+  // The live session (if any) loads in parallel; if it fails, the dashboard still works.
+  const sessionP = sessions.active(acct).catch(() => null);
   try {
-    const data = await api.get(`/api/player/dashboard?${q}`);
+    const data = { ...(await api.get(`/api/player/dashboard?${q}`)), session: await sessionP };
     if (!data.stale) {
       try { localStorage.setItem(lastKnownKey(acct.puuid), JSON.stringify(data)); } catch { /* storage full */ }
     }

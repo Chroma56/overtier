@@ -65,6 +65,16 @@ export const ERRORS = {
     title: "You're offline",
     message: "Overtier couldn't reach the internet. Check your connection; it reconnects automatically as soon as you're back online.",
   },
+  session_active: {
+    tone: 'warning',
+    title: 'A session is already running',
+    message: 'End or reset the current session before starting a new one.',
+  },
+  session_not_found: {
+    tone: 'warning',
+    title: 'Session not found',
+    message: 'It may already have ended. Refresh the page.',
+  },
   internal: {
     tone: 'error',
     title: 'Server error',

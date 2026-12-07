@@ -5,7 +5,7 @@ import { describeError } from '../core/errors.js';
 import { loadTiers } from '../core/tiers.js';
 import { loadAgents, loadMaps, agentIcon, mapThumb } from '../core/assets.js';
 import { toast } from '../core/toast.js';
-import { aggregateMatches, netRR, signed } from '../shared/stats.js';
+import { aggregateMatches, signed } from '../shared/stats.js';
 import { tierName } from '../shared/ranks.js';
 import { rankChart, toggleChartTable } from '../components/rank-chart.js';
 import { createLiveFeed } from '../core/live.js';
@@ -132,9 +132,8 @@ export function render(page, { navigate }) {
     const matchHref = (m) => (d.source === 'live' && /^[0-9a-f-]{36}$/i.test(m.matchId)
       ? `/match?id=${encodeURIComponent(m.matchId)}&region=${encodeURIComponent(d.account.region)}` : null);
     const agg = aggregateMatches(d.matches);
-    const sessionMatches = d.session?.startedAt ? d.matches.filter((m) => m.startedAt >= d.session.startedAt) : [];
-    const sess = aggregateMatches(sessionMatches);
-    const sessRR = netRR(sessionMatches.map((m) => m.matchId), d.history);
+    const sess = d.session?.active ? d.session : null; // summary from the Session Tracker
+    const sessRR = sess?.netRR ?? { value: null, complete: true };
     const historyById = new Map(d.history.map((h) => [h.matchId, h]));
     const rank = d.rank;
     const ranked = rank.tier >= 3;
@@ -212,10 +211,10 @@ export function render(page, { navigate }) {
             ? `${agg.kills} kills · no deaths · last ${agg.games}`
             : `${agg.kills} kills · ${agg.deaths} deaths · last ${agg.games}`)}
           ${tile('Headshot %', agg.headshotPct === null ? '—' : pct(agg.headshotPct), `Of all hits · last ${agg.games} games`)}
-          ${tile('Session', d.session?.active ? html`<span class="num">${sess.wins}W ${sess.losses}L</span>` : '—',
-            d.session?.active
-              ? html`<span class="${sessRR.value > 0 ? 'is-up' : sessRR.value < 0 ? 'is-down' : ''}">${sessRR.value === null ? 'RR —' : `${signed(sessRR.value)} RR`}</span>${sessRR.complete ? '' : ' (partial)'} · started ${timeAgo(d.session.startedAt)}`
-              : d.source === 'live' ? 'Session tracking arrives in Phase 7' : 'No session running', true)}
+          ${tile('Session', sess ? html`<span class="num">${sess.wins}W ${sess.losses}L${sess.draws ? ` ${sess.draws}D` : ''}</span>` : '—',
+            sess
+              ? html`<span class="${sessRR.value > 0 ? 'is-up' : sessRR.value < 0 ? 'is-down' : ''}">${sessRR.value === null ? 'RR —' : `${signed(sessRR.value)} RR`}</span>${sessRR.complete ? '' : ' (partial)'} · started ${timeAgo(sess.startedAt)}`
+              : d.source === 'live' ? html`No session running · <a class="link" href="/session">Start one</a>` : 'No session running', true)}
         </section>
 
         <section class="card chart-card" aria-labelledby="chart-title">

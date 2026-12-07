@@ -5,6 +5,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { tierName } from '../shared/ranks.js';
+import { isSessionMatch, summariseSession } from '../shared/session.js';
 
 const MAPS = ['Ascent', 'Bind', 'Haven', 'Lotus', 'Split', 'Sunset', 'Icebox'];
 const AGENTS = ['Jett', 'Jett', 'Jett', 'Omen', 'Omen', 'Sova', 'Killjoy'];
@@ -45,13 +46,23 @@ export function simulateMatch(d, result = Math.random() < 0.55 ? 'win' : 'loss')
     roundsWon: win ? 13 : 9, roundsLost: win ? 9 : 13, kills, deaths, assists: 4,
     score: 22 * (win ? 255 : 190), headshots: 20, bodyshots: 55, legshots: 5, rrChange: change,
   };
-  return {
+  const next = {
     ...d,
     fetchedAt: new Date(now).toISOString(),
     rank: { ...d.rank, tier, tierName: tierName(tier), rr, lastChange: change },
     history: [...d.history, { matchId, date: new Date(now).toISOString(), tier, tierName: tierName(tier), rr, change }],
     matches: [match, ...d.matches],
   };
+  // The simulated match also counts towards the demo session (same rules as real sessions).
+  if (d.session) next.session = demoSession(next, d.session.startedAt, d.session.start);
+  return next;
+}
+
+/** Session summary for the demo player, built exactly like a real one. */
+function demoSession(d, startedAt, start) {
+  const meta = { id: 'demo-session', started_at: startedAt, ended_at: null, start_tier: start?.tier ?? null, start_rr: start?.rr ?? null };
+  const rows = d.matches.filter((m) => isSessionMatch(m, startedAt));
+  return summariseSession(meta, rows, { tier: d.rank.tier, rr: d.rank.rr });
 }
 
 /** Builds a full DashboardData object for the fictional player. */
@@ -97,7 +108,9 @@ export function demoDashboard(now = Date.now()) {
 
   const sessionStart = new Date(new Date(matches[COUNT - 5].startedAt).getTime() - 10 * 60 * 1000).toISOString();
 
-  return {
+  // Rank at the moment the session started = rank after the last match before it.
+  const before = history.filter((h) => h.date < sessionStart).at(-1);
+  const d = {
     source: 'demo',
     fetchedAt: new Date(now).toISOString(),
     account: { name: 'DemoPlayer', tag: 'OVR', region: 'eu', platform: 'pc', level: 214 },
@@ -106,6 +119,7 @@ export function demoDashboard(now = Date.now()) {
     season: { short: 'e10a1', wins: 31, games: 55 },
     history,                       // oldest → newest
     matches: matches.reverse(),    // newest → oldest
-    session: { active: true, startedAt: sessionStart },
   };
+  d.session = demoSession(d, sessionStart, before ? { tier: before.tier, rr: before.rr } : null);
+  return d;
 }

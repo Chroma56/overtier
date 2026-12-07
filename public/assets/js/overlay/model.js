@@ -4,7 +4,7 @@
 // design is exactly what appears on stream.
 // ─────────────────────────────────────────────────────────────────────────────
 
-import { aggregateMatches, netRR } from '../shared/stats.js';
+import { aggregateMatches } from '../shared/stats.js';
 import { tierName } from '../shared/ranks.js';
 
 /** Every statistic a template can show. */
@@ -111,9 +111,7 @@ export function defaultConfig(templateId, templates) {
  */
 export function buildOverlayData(d, tiers) {
   const agg = aggregateMatches(d.matches);
-  const sessionMatches = d.session?.startedAt ? d.matches.filter((m) => m.startedAt >= d.session.startedAt) : null;
-  const sess = sessionMatches ? aggregateMatches(sessionMatches) : null;
-  const sessRR = sessionMatches ? netRR(sessionMatches.map((m) => m.matchId), d.history) : null;
+  const s = d.session; // summary from shared/session.js, or null when no session is running
   const rrById = new Map(d.history.map((h) => [h.matchId, h.change]));
   const t = tiers?.get(d.rank.tier);
   const p = d.peak ? tiers?.get(d.peak.tier) : null;
@@ -142,10 +140,10 @@ export function buildOverlayData(d, tiers) {
     hs: agg.headshotPct,
     acs: agg.acs,
     games: agg.games,
-    session: sess ? {
-      wins: sess.wins, losses: sess.losses, draws: sess.draws, games: sess.games,
-      rr: sessRR.value, rrPartial: !sessRR.complete,
-      kd: sess.kd.value, hs: sess.headshotPct, topAgent: sess.topAgents[0]?.agent ?? null,
+    session: s && Number.isFinite(s.games) ? {
+      wins: s.wins, losses: s.losses, draws: s.draws, games: s.games,
+      rr: s.netRR?.value ?? null, rrPartial: s.netRR ? !s.netRR.complete : false,
+      kd: s.kd?.value ?? null, hs: s.hs, topAgent: s.topAgent?.name ?? null,
     } : null,
     lastGame: last ? {
       result: last.result, rr: rrById.get(last.matchId) ?? last.rrChange ?? null,
