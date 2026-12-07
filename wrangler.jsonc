@@ -23,10 +23,11 @@
     "APP_ENV": "production"
   },
 
-  "observability": { "enabled": true }
+  "observability": { "enabled": true },
 
-  // ── Enabled in a later phase (database). Leave commented for Phase 1. ──
-  // "d1_databases": [
-  //   { "binding": "DB", "database_name": "overtier-db", "database_id": "PASTE-ID-HERE", "migrations_dir": "migrations" }
-  // ]
+  // Cloudflare D1 database (Phase 6): stores OBS overlay links.
+  // The ID is not a secret: it only works inside your Cloudflare account.
+  "d1_databases": [
+    { "binding": "DB", "database_name": "overtier-db", "database_id": "17d47fe1-c630-4a7e-870a-16a9d6811915", "migrations_dir": "migrations" }
+  ]
 }
