@@ -62,6 +62,19 @@ The key is stored as an encrypted **secret** in Cloudflare. It never goes in Git
 
 To replace a leaked or expired key, edit the same secret, paste the new key and deploy again.
 
+## Step 5: Create the database (from Phase 6, for OBS links)
+
+OBS links are saved in a free Cloudflare **D1** database, so they keep working when the website is closed.
+
+1. In Cloudflare's left menu, open **Storage & databases → D1 SQL database**, then click **Create** (it may say **Create database**).
+2. Name it `overtier-db`. Leave the location as automatic and click **Create**.
+3. Open the new database and click the **Console** tab.
+4. Open `migrations/0001_initial.sql` from the project (on GitHub, or in Notepad on your PC). Copy **all** of it, paste it into the console and click **Execute**. It creates the tables, and running it twice is harmless.
+5. On the database's overview page, copy the **Database ID**. It looks like `xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx`. This ID is not a secret.
+6. Send the ID to Claude, who will give you an updated `wrangler.jsonc` that connects the website to the database.
+
+✅ **Check:** after the update deploys, **Status** shows **Database: Operational** and **Overlay service: Operational**.
+
 ## Making changes later
 
 Every time a file changes on GitHub, Cloudflare redeploys automatically within about a minute.

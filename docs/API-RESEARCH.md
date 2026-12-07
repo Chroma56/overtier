@@ -19,7 +19,7 @@ Anything not confirmed is marked **UNCONFIRMED** and will be tested with a real 
 - `/valorant/v2/account/{name}/{tag}` for account lookup.
 - `/valorant/v3/by-puuid/mmr/{affinity}/{platform}/{puuid}`, `/valorant/v2/by-puuid/mmr-history/{affinity}/{platform}/{puuid}` and `/valorant/v4/by-puuid/matches/{affinity}/{platform}/{puuid}?mode=competitive&size=10` for the dashboard.
 - PUUID paths keep working after a Riot ID change.
-- The key is sent as the raw value of the `Authorization` header. This must be confirmed on the first live request.
+- The key is sent as the raw value of the `Authorization` header (no prefix). Confirmed working with a real key on 7 December 2026.
 
 | Need | Endpoint (GET) |
 |---|---|
