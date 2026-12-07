@@ -34,6 +34,15 @@ export function withHeaders(response, extra = {}) {
   return res;
 }
 
+/** Read a JSON request body with a size limit. Returns null if missing, too big or invalid. */
+export async function readJson(request, maxBytes = 16384) {
+  const len = Number(request.headers.get('Content-Length') ?? 0);
+  if (len > maxBytes) return null;
+  const text = await request.text();
+  if (text.length > maxBytes) return null;
+  try { return JSON.parse(text); } catch { return null; }
+}
+
 /** fetch() with a timeout so a slow upstream API can never hang a request. */
 export async function fetchWithTimeout(url, init = {}, timeoutMs = 6000) {
   const controller = new AbortController();
@@ -89,8 +98,8 @@ export function cachePut(key, value, ttlSeconds) {
  * A first line of defence; stronger, global limits arrive in Phase 10.
  */
 const hits = new Map();
-export function tooManyRequests(request, limit = 30) {
-  const ip = request.headers.get('CF-Connecting-IP') ?? 'unknown';
+export function tooManyRequests(request, limit = 30, bucket = 'default') {
+  const ip = `${bucket}:${request.headers.get('CF-Connecting-IP') ?? 'unknown'}`;
   const now = Date.now();
   const entry = hits.get(ip);
   if (!entry || now - entry.start > 60000) {

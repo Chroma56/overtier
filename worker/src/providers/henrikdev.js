@@ -53,16 +53,12 @@ export function createHenrikProvider(apiKey) {
 
     /** Account by Riot ID → PlayerAccount */
     async getAccount({ name, tag }) {
-      const d = await call(`/valorant/v2/account/${encodeURIComponent(name)}/${encodeURIComponent(tag)}`);
-      return {
-        puuid: d.puuid,
-        name: d.name,
-        tag: d.tag,
-        region: typeof d.region === 'string' ? d.region.toLowerCase() : null,
-        platforms: Array.isArray(d.platforms) ? d.platforms.map((p) => String(p).toLowerCase()) : [],
-        accountLevel: Number.isFinite(d.account_level) ? d.account_level : null,
-        cardId: d.card || null,
-      };
+      return toAccount(await call(`/valorant/v2/account/${encodeURIComponent(name)}/${encodeURIComponent(tag)}`));
+    },
+
+    /** Account by PUUID (spec: /valorant/v2/by-puuid/account/{puuid}) → PlayerAccount */
+    async getAccountByPuuid({ puuid }) {
+      return toAccount(await call(`/valorant/v2/by-puuid/account/${encodeURIComponent(puuid)}`));
     },
 
     /** Current rank, peak and this act's record → RankSnapshot (+ season) */
@@ -137,7 +133,9 @@ export function toMatchSummary(m, puuid) {
     queue: 'competitive',
     completed: meta.is_completed !== false,
     map: meta.map?.name ?? 'Unknown map',
+    mapId: meta.map?.id ?? null,
     agent: p.agent?.name ?? 'Unknown agent',
+    agentId: p.agent?.id ?? null,
     result,
     roundsWon: intOr(team?.rounds?.won, 0),
     roundsLost: intOr(team?.rounds?.lost, 0),
@@ -185,6 +183,19 @@ function trackRateLimit(res) {
     // Keep a small safety margin so we never actually hit the limit.
     if (remaining <= 2 && Number.isFinite(reset) && reset > 0) cooldownUntil = Date.now() + reset * 1000;
   }
+}
+
+/** v2 account (by name or by PUUID) → PlayerAccount */
+function toAccount(d) {
+  return {
+    puuid: d.puuid,
+    name: d.name,
+    tag: d.tag,
+    region: typeof d.region === 'string' ? d.region.toLowerCase() : null,
+    platforms: Array.isArray(d.platforms) ? d.platforms.map((p) => String(p).toLowerCase()) : [],
+    accountLevel: Number.isFinite(d.account_level) ? d.account_level : null,
+    cardId: typeof d.card === 'string' && d.card ? d.card : null,
+  };
 }
 
 function intOr(v, fallback) {

@@ -38,7 +38,12 @@ async function runChecks(env) {
       latencyMs: database?.ms,
     },
     { id: 'auth', name: 'Authentication', state: 'not_configured', detail: 'Twitch sign-in arrives in Phase 8.' },
-    { id: 'overlay', name: 'Overlay service', state: 'not_configured', detail: 'Browser-source overlays arrive in Phase 6.' },
+    {
+      id: 'overlay',
+      name: 'Overlay service',
+      state: database === null ? 'not_configured' : database.ok ? 'operational' : 'outage',
+      detail: database === null ? 'Needs the database (setup guide, Step 5).' : database.ok ? 'OBS overlay links are being served.' : 'Overlay links are unavailable while the database is down.',
+    },
   ];
 
   const order = { outage: 3, degraded: 2, unknown: 1, not_configured: 0, operational: 0 };

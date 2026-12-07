@@ -5,7 +5,16 @@
 import { json, apiError, withHeaders, cachedJson } from './lib/http.js';
 import { handleHealth } from './routes/health.js';
 import { handleLookup, handleDashboard } from './routes/player.js';
-import { fetchCompetitiveTiers } from './providers/game-assets.js';
+import { handleCreate, handleUpdate, handleRegenerate, handleDelete, handleFeed } from './routes/overlays.js';
+
+/** Routes with a value in the path: [method, pattern, handler(request, env, ctx, url, params)] */
+const PARAM_ROUTES = [
+  ['PUT', /^\/api\/overlays\/([0-9a-f-]{36})$/i, handleUpdate],
+  ['DELETE', /^\/api\/overlays\/([0-9a-f-]{36})$/i, handleDelete],
+  ['POST', /^\/api\/overlays\/([0-9a-f-]{36})\/regenerate$/i, handleRegenerate],
+  ['GET', /^\/api\/overlay-feed\/([A-Za-z0-9_-]{43})$/, handleFeed],
+];
+import { fetchCompetitiveTiers, fetchAgents, fetchMaps } from './providers/game-assets.js';
 import { REGIONS, PLATFORMS } from './providers/stats-provider.js';
 
 /** API route table: "METHOD /path" → handler(request, env, ctx, url) */
@@ -13,21 +22,29 @@ const API_ROUTES = {
   'GET /api/health': handleHealth,
   'GET /api/player/lookup': handleLookup,
   'GET /api/player/dashboard': handleDashboard,
+  'POST /api/overlays': handleCreate,
 
   'GET /api/meta': async () =>
     json({ app: 'Overtier', apiVersion: 1, regions: REGIONS, platforms: PLATFORMS }, 200, { cacheSeconds: 3600 }),
 
   // Rank icons & names, cached at the edge for 12 hours (they only change with game patches).
-  'GET /api/assets/tiers': async (request, env, ctx) => {
+  'GET /api/assets/tiers': assetRoute('assets:tiers:v1', fetchCompetitiveTiers),
+  'GET /api/assets/agents': assetRoute('assets:agents:v1', async () => ({ agents: await fetchAgents() })),
+  'GET /api/assets/maps': assetRoute('assets:maps:v1', async () => ({ maps: await fetchMaps() })),
+};
+
+/** Game assets change only with patches: cache 12 h at the edge, 1 h in browsers. */
+function assetRoute(key, producer) {
+  return async (request, env, ctx) => {
     try {
-      const { value } = await cachedJson(ctx, 'assets:tiers:v1', 43200, fetchCompetitiveTiers);
+      const { value } = await cachedJson(ctx, key, 43200, producer);
       return json(value, 200, { cacheSeconds: 3600 });
     } catch (err) {
-      console.warn('tiers fetch failed:', err?.message);
-      return apiError('assets_unavailable', 'Rank icons are temporarily unavailable.', 503);
+      console.warn(`${key} fetch failed:`, err?.message);
+      return apiError('assets_unavailable', 'Game images are temporarily unavailable.', 503);
     }
-  },
-};
+  };
+}
 
 export default {
   async fetch(request, env, ctx) {
@@ -37,9 +54,14 @@ export default {
       if (url.pathname.startsWith('/api/')) {
         // Only same-origin browser requests are expected; we send no CORS headers,
         // so other websites cannot read our API responses.
-        const handler = API_ROUTES[`${request.method} ${url.pathname.replace(/\/+$/, '')}`];
-        if (!handler) return apiError('not_found', 'Unknown API route.', 404);
-        return await handler(request, env, ctx, url);
+        const path = url.pathname.replace(/\/+$/, '');
+        const handler = API_ROUTES[`${request.method} ${path}`];
+        if (handler) return await handler(request, env, ctx, url);
+        for (const [method, pattern, fn] of PARAM_ROUTES) {
+          const m = request.method === method && path.match(pattern);
+          if (m) return await fn(request, env, ctx, url, m.slice(1));
+        }
+        return apiError('unknown_route', 'Unknown API route.', 404);
       }
 
       if (url.pathname.startsWith('/overlay/')) {
