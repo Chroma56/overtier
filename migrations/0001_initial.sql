@@ -35,17 +35,25 @@ CREATE TABLE IF NOT EXISTS provider_keys (
   updated_at      TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
+-- One row per OBS overlay link (Phase 6).
+-- Until Twitch sign-in exists (Phase 8), ownership = knowing the edit key, which
+-- only the creating browser has. Only SHA-256 hashes of secrets are stored.
 CREATE TABLE IF NOT EXISTS overlays (
-  id              TEXT PRIMARY KEY,
-  user_id         TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  player_id       TEXT REFERENCES players(id) ON DELETE SET NULL,
+  id              TEXT PRIMARY KEY,               -- random UUID (not secret)
+  user_id         TEXT REFERENCES users(id) ON DELETE CASCADE,  -- filled once accounts exist
+  edit_key_hash   TEXT NOT NULL,                  -- SHA-256 of the browser's edit key
+  token_hash      TEXT NOT NULL UNIQUE,           -- SHA-256 of the secret in the OBS URL
+  puuid           TEXT NOT NULL,
+  region          TEXT NOT NULL CHECK (region IN ('eu','na','ap','kr','br','latam')),
+  platform        TEXT NOT NULL CHECK (platform IN ('pc','console')),
+  consent_at      TEXT NOT NULL,                  -- when the player consented to showing stats
   name            TEXT NOT NULL,
   template_id     TEXT NOT NULL,
   config_json     TEXT NOT NULL,                  -- validated design settings
-  token_hash      TEXT NOT NULL UNIQUE,           -- SHA-256 of the secret part of the OBS URL
   revoked_at      TEXT,
   created_at      TEXT NOT NULL DEFAULT (datetime('now')),
-  updated_at      TEXT NOT NULL DEFAULT (datetime('now'))
+  updated_at      TEXT NOT NULL DEFAULT (datetime('now')),
+  last_seen_at    TEXT                            -- last time OBS loaded it
 );
 CREATE INDEX IF NOT EXISTS idx_overlays_user ON overlays(user_id);
 
@@ -90,9 +98,6 @@ CREATE TABLE IF NOT EXISTS bot_commands (
   UNIQUE (user_id, command)
 );
 
--- Last event shown by each overlay, so OBS refreshes never replay an old animation.
-CREATE TABLE IF NOT EXISTS overlay_events (
-  overlay_id      TEXT PRIMARY KEY REFERENCES overlays(id) ON DELETE CASCADE,
-  last_match_id   TEXT,
-  updated_at      TEXT NOT NULL DEFAULT (datetime('now'))
-);
+-- Note: OBS refreshes never replay old animations because the overlay page treats
+-- its first load as a baseline (see public/assets/js/shared/changes.js), so no
+-- per-overlay event table is needed.
