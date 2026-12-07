@@ -5,6 +5,7 @@
 import { json, apiError, withHeaders, cachedJson } from './lib/http.js';
 import { handleHealth } from './routes/health.js';
 import { handleLookup, handleDashboard } from './routes/player.js';
+import { handleMatch } from './routes/match.js';
 import { handleCreate, handleUpdate, handleRegenerate, handleDelete, handleFeed } from './routes/overlays.js';
 
 /** Routes with a value in the path: [method, pattern, handler(request, env, ctx, url, params)] */
@@ -23,6 +24,7 @@ const API_ROUTES = {
   'GET /api/player/lookup': handleLookup,
   'GET /api/player/dashboard': handleDashboard,
   'POST /api/overlays': handleCreate,
+  'GET /api/match': handleMatch,
 
   'GET /api/meta': async () =>
     json({ app: 'Overtier', apiVersion: 1, regions: REGIONS, platforms: PLATFORMS }, 200, { cacheSeconds: 3600 }),

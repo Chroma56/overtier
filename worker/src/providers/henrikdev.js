@@ -51,6 +51,9 @@ export function createHenrikProvider(apiKey) {
   return {
     id: 'henrikdev',
 
+    /** Low-level GET returning `data` (used for match details). */
+    rawCall: call,
+
     /** Account by Riot ID → PlayerAccount */
     async getAccount({ name, tag }) {
       return toAccount(await call(`/valorant/v2/account/${encodeURIComponent(name)}/${encodeURIComponent(tag)}`));
@@ -108,6 +111,78 @@ export function createHenrikProvider(apiKey) {
         .filter(Boolean)
         .sort((a, b) => Date.parse(b.startedAt) - Date.parse(a.startedAt));
     },
+  };
+}
+
+/**
+ * Full details of one match (v4 single match, spec path /valorant/v4/match/{affinity}/{match_id}).
+ * Trimmed to what the match page needs: player positions and cosmetics are dropped.
+ */
+export async function getMatchDetail(apiKey, { region, matchId }) {
+  const provider = createHenrikProvider(apiKey);
+  return toMatchDetail(await provider.rawCall(`/valorant/v4/match/${region}/${encodeURIComponent(matchId)}`));
+}
+
+export function toMatchDetail(d) {
+  const meta = d?.metadata;
+  if (!meta?.match_id) throw new ProviderError('not_found', 'Match not found.', { status: 404 });
+  const ref = (p) => p?.puuid ?? null;
+  // Show rounds as 1, 2, 3… The API's round ids may start at 0; detect it from the data
+  // (kills use the same numbering as rounds).
+  const roundsIn = d.rounds ?? [];
+  const offset = roundsIn[0]?.id === 0 || (d.kills ?? []).some((k) => k.round === 0) ? 1 : 0;
+  return {
+    matchId: meta.match_id,
+    map: { id: meta.map?.id ?? null, name: meta.map?.name ?? 'Unknown map' },
+    startedAt: meta.started_at ?? null,
+    lengthMs: intOr(meta.game_length_in_ms, null),
+    queue: meta.queue?.id ?? null,
+    queueName: meta.queue?.name ?? null,
+    season: meta.season?.short ?? null,
+    completed: meta.is_completed !== false,
+    teams: (d.teams ?? []).map((t) => ({
+      id: t.team_id, won: t.won === true, roundsWon: intOr(t.rounds?.won, 0), roundsLost: intOr(t.rounds?.lost, 0),
+    })),
+    players: (d.players ?? []).map((p) => ({
+      puuid: p.puuid, name: p.name, tag: p.tag, team: p.team_id, partyId: p.party_id ?? null,
+      agent: { id: p.agent?.id ?? null, name: p.agent?.name ?? 'Unknown' },
+      tier: { id: intOr(p.tier?.id, 0), name: p.tier?.name ?? null },
+      level: intOr(p.account_level, null),
+      stats: {
+        score: intOr(p.stats?.score, 0), kills: intOr(p.stats?.kills, 0), deaths: intOr(p.stats?.deaths, 0), assists: intOr(p.stats?.assists, 0),
+        headshots: intOr(p.stats?.headshots, 0), bodyshots: intOr(p.stats?.bodyshots, 0), legshots: intOr(p.stats?.legshots, 0),
+        damageDealt: intOr(p.stats?.damage?.dealt, 0), damageReceived: intOr(p.stats?.damage?.received, 0),
+      },
+      economy: { loadoutAvg: numOr(p.economy?.loadout_value?.average, null), spentAvg: numOr(p.economy?.spent?.average, null), spent: intOr(p.economy?.spent?.overall, null) },
+      abilities: {
+        c: intOr(p.ability_casts?.grenade, null), q: intOr(p.ability_casts?.ability1, null),
+        e: intOr(p.ability_casts?.ability2, null), x: intOr(p.ability_casts?.ultimate, null),
+      },
+    })),
+    rounds: roundsIn.map((r, i) => ({
+      n: i + 1,
+      winner: r.winning_team ?? null,
+      winnerRole: r.winning_team_role ?? null,
+      result: r.result ?? null,
+      plant: r.plant ? { site: r.plant.site ?? null, by: ref(r.plant.player), timeMs: intOr(r.plant.round_time_in_ms, null) } : null,
+      defuse: r.defuse ? { by: ref(r.defuse.player), timeMs: intOr(r.defuse.round_time_in_ms, null) } : null,
+      players: (r.stats ?? []).map((s) => ({
+        puuid: ref(s.player),
+        kills: intOr(s.stats?.kills, 0), score: intOr(s.stats?.score, 0),
+        headshots: intOr(s.stats?.headshots, 0), bodyshots: intOr(s.stats?.bodyshots, 0), legshots: intOr(s.stats?.legshots, 0),
+        damage: (s.damage_events ?? []).reduce((sum, e) => sum + intOr(e.damage, 0), 0),
+        loadout: intOr(s.economy?.loadout_value, null), remaining: intOr(s.economy?.remaining, null),
+        weapon: s.economy?.weapon?.name ?? null, armor: s.economy?.armor?.name ?? null,
+        afk: s.was_afk === true,
+      })),
+    })),
+    kills: (d.kills ?? []).map((k) => ({
+      round: intOr(k.round, 0) + offset,
+      timeMs: intOr(k.time_in_round_in_ms, 0),
+      killer: ref(k.killer), victim: ref(k.victim),
+      assistants: (k.assistants ?? []).map(ref).filter(Boolean),
+      weapon: k.weapon?.name ?? null,
+    })),
   };
 }
 
@@ -200,4 +275,8 @@ function toAccount(d) {
 
 function intOr(v, fallback) {
   return Number.isFinite(v) ? Math.trunc(v) : fallback;
+}
+
+function numOr(v, fallback) {
+  return Number.isFinite(v) ? v : fallback;
 }
