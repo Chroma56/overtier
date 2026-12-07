@@ -12,7 +12,10 @@ export const ACCENTS = [
   { id: 'frost', name: 'Frost', hex: '#e6ebf3' },
 ];
 
-const DEFAULTS = { accent: ACCENTS[0].hex, motion: 'system' };
+/** How often the dashboard refreshes (seconds). The server shares results for 60 s. */
+export const REFRESH_OPTIONS = [30, 60, 120];
+
+const DEFAULTS = { accent: ACCENTS[0].hex, motion: 'system', refresh: 60 };
 const listeners = new Set();
 
 function read() {
@@ -29,6 +32,7 @@ function sanitize(p) {
   return {
     accent: /^#[0-9a-f]{6}$/i.test(p.accent) ? p.accent.toLowerCase() : DEFAULTS.accent,
     motion: ['system', 'reduced', 'full'].includes(p.motion) ? p.motion : DEFAULTS.motion,
+    refresh: REFRESH_OPTIONS.includes(Number(p.refresh)) ? Number(p.refresh) : DEFAULTS.refresh,
   };
 }
 
@@ -54,7 +58,7 @@ export const prefs = {
     applyPrefs(state);
     listeners.forEach((fn) => fn(state));
   },
-  reset() { this.set(DEFAULTS); },
+  reset() { this.set({ accent: DEFAULTS.accent, motion: DEFAULTS.motion }); },
   subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); },
 };
 

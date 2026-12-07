@@ -21,10 +21,11 @@ import { account } from './account.js';
 
 /** Thrown with a code from core/errors.js. `lastKnown` = data we can still show (stale). */
 export class DataError extends Error {
-  constructor(code, lastKnown = null) {
+  constructor(code, lastKnown = null, retryAfter = null) {
     super(code);
     this.code = code;
     this.lastKnown = lastKnown;
+    this.retryAfter = retryAfter;
   }
 }
 
@@ -54,10 +55,10 @@ export async function loadDashboard({ preview = null } = {}) {
       const last = readLastKnown(acct.puuid);
       if (last) {
         const reason = err.code === 'timeout' ? 'network' : err.code;
-        throw new DataError(reason, { ...last, stale: { since: last.fetchedAt, reason } });
+        throw new DataError(reason, { ...last, stale: { since: last.fetchedAt, reason } }, err.retryAfter);
       }
     }
-    throw new DataError(err.code ?? 'unknown');
+    throw new DataError(err.code ?? 'unknown', null, err.retryAfter);
   }
 }
 

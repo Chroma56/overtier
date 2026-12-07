@@ -4,10 +4,11 @@
 const inflight = new Map();
 
 export class ApiError extends Error {
-  constructor(code, message, status) {
+  constructor(code, message, status, retryAfter = null) {
     super(message);
     this.code = code;
     this.status = status;
+    this.retryAfter = retryAfter; // seconds, when the server says how long to wait
   }
 }
 
@@ -40,7 +41,8 @@ export async function get(path, { timeoutMs = 10000 } = {}) {
 
     if (!res.ok || !isJson) {
       const code = body?.error?.code ?? (res.status === 429 ? 'rate_limited' : !isJson ? 'network' : 'internal');
-      throw new ApiError(code, body?.error?.message ?? FRIENDLY[code] ?? FRIENDLY.internal, res.status);
+      const retryAfter = Number(body?.error?.retryAfter) || Number(res.headers.get('Retry-After')) || null;
+      throw new ApiError(code, body?.error?.message ?? FRIENDLY[code] ?? FRIENDLY.internal, res.status, retryAfter);
     }
     return body;
   })();

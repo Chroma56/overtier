@@ -19,6 +19,41 @@ function rng(seed) {
   };
 }
 
+let simCount = 0;
+
+/**
+ * DEMO ONLY: returns a copy of `d` with one extra simulated match on top, so the
+ * live-update pipeline (change detection, notifications, animations) can be tested
+ * without playing. Never used with real player data.
+ */
+export function simulateMatch(d, result = Math.random() < 0.55 ? 'win' : 'loss') {
+  if (d.source !== 'demo') throw new Error('simulateMatch is for demo data only');
+  const win = result === 'win';
+  const change = win ? 18 + Math.floor(Math.random() * 9) : -(12 + Math.floor(Math.random() * 9));
+  let tier = d.rank.tier;
+  let rr = d.rank.rr + change;
+  if (rr >= 100 && tier < 27) { tier++; rr -= 100; } else if (rr < 0 && tier > 3) { tier--; rr += 100; }
+  rr = Math.max(0, rr);
+
+  const now = Date.now();
+  const matchId = `demo-sim-${++simCount}-${now}`;
+  const kills = win ? 18 + Math.floor(Math.random() * 8) : 11 + Math.floor(Math.random() * 7);
+  const deaths = 12 + Math.floor(Math.random() * 7);
+  const match = {
+    matchId, startedAt: new Date(now - 35 * 60 * 1000).toISOString(), queue: 'competitive', completed: true,
+    map: ['Ascent', 'Bind', 'Lotus', 'Sunset'][simCount % 4], agent: 'Jett', result,
+    roundsWon: win ? 13 : 9, roundsLost: win ? 9 : 13, kills, deaths, assists: 4,
+    score: 22 * (win ? 255 : 190), headshots: 20, bodyshots: 55, legshots: 5, rrChange: change,
+  };
+  return {
+    ...d,
+    fetchedAt: new Date(now).toISOString(),
+    rank: { ...d.rank, tier, tierName: tierName(tier), rr, lastChange: change },
+    history: [...d.history, { matchId, date: new Date(now).toISOString(), tier, tierName: tierName(tier), rr, change }],
+    matches: [match, ...d.matches],
+  };
+}
+
 /** Builds a full DashboardData object for the fictional player. */
 export function demoDashboard(now = Date.now()) {
   const r = rng(7331);

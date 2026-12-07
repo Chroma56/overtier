@@ -1,5 +1,5 @@
 import { html, mount, $, $$ } from '../core/dom.js';
-import { prefs, ACCENTS } from '../core/prefs.js';
+import { prefs, ACCENTS, REFRESH_OPTIONS } from '../core/prefs.js';
 import { toast } from '../core/toast.js';
 import { account } from '../core/account.js';
 import { lookupAccount } from '../core/player-data.js';
@@ -51,6 +51,18 @@ export function render(page) {
         <div class="row">
           <button type="button" class="btn" data-test-toast>Preview a notification</button>
           <button type="button" class="btn btn--ghost" data-reset>Reset appearance</button>
+        </div>
+      </section>
+
+      <section class="card stack" aria-labelledby="live-title">
+        <h2 id="live-title" class="card__title">Live updates</h2>
+        <div class="field">
+          <span class="field__label" id="refresh-label">Check for new matches every</span>
+          <div class="seg" role="radiogroup" aria-labelledby="refresh-label">
+            ${REFRESH_OPTIONS.map((s) => html`
+              <label><input type="radio" name="refresh" value="${s}" ${p.refresh === s ? html`checked` : ''}><span>${s < 60 ? `${s} s` : s === 60 ? '1 min' : `${s / 60} min`}</span></label>`)}
+          </div>
+          <span class="field__hint">Stats are shared by everyone and refreshed at most once a minute on our server, so 1 minute is the sweet spot. Updates pause while the tab is hidden.</span>
         </div>
       </section>
 
@@ -219,5 +231,9 @@ export function render(page) {
 
   page.addEventListener('change', (e) => {
     if (e.target.name === 'motion') prefs.set({ motion: e.target.value });
+    if (e.target.name === 'refresh') {
+      prefs.set({ refresh: Number(e.target.value) });
+      toast.success('Saved', `Checking for new matches every ${e.target.parentElement.textContent.trim()}.`);
+    }
   });
 }

@@ -7,6 +7,11 @@ import { toast } from '../core/toast.js';
 import { aggregateMatches, netRR, signed } from '../shared/stats.js';
 import { tierName } from '../shared/ranks.js';
 import { rankChart, toggleChartTable } from '../components/rank-chart.js';
+import { createLiveFeed } from '../core/live.js';
+import { prefs } from '../core/prefs.js';
+import { tweenNumber, pulseClass } from '../core/motion.js';
+import { describeEvent } from '../shared/changes.js';
+import { simulateMatch } from '../data/demo.js';
 
 // States you can preview while no real account can be connected (Phase 2).
 const PREVIEWS = [
@@ -29,7 +34,10 @@ export function render(page) {
   const demoMode = preview !== null;
   const connected = account.get();
   let cleanupChart = () => {};
-  let loadId = 0;
+  let feed = null;
+  let current = null;            // data currently on screen
+  let chartView = 'chart';       // remembered across live updates
+  let liveStatus = { state: 'idle', nextAt: null };
 
   mount(page, html`
     <header class="page__head">
@@ -53,6 +61,11 @@ export function render(page) {
           ${PREVIEWS.map(([v, label]) => html`<option value="${v}" ${v === preview ? html`selected` : ''}>${label}</option>`)}
         </select>
       </label>
+      <div class="row demo-bar__sim" data-sim ${preview === 'demo' ? '' : html`hidden`}>
+        <span class="field__hint">Test live updates:</span>
+        <button type="button" class="btn" data-simulate="win">Simulate a win</button>
+        <button type="button" class="btn" data-simulate="loss">Simulate a loss</button>
+      </div>
     </div>` : ''}
 
     <div data-body></div>
@@ -61,24 +74,56 @@ export function render(page) {
   const body = $('[data-body]', page);
   const headActions = $('[data-head-actions]', page);
 
-  async function load({ manual = false } = {}) {
-    const id = ++loadId;
+  // ── Live feed: refreshes on a timer (real data) or only on demand (demo) ──
+  function startFeed() {
+    feed?.stop();
+    current = null;
     cleanupChart();
     mount(headActions, html``);
     mount(body, skeleton());
-    try {
-      const data = await loadDashboard({ preview });
-      if (id !== loadId) return;
-      await draw(data, data.stale?.reason ?? null);
-      if (manual) toast.success('Stats refreshed', data.source === 'demo' ? 'Demo data reloaded.' : 'Shared cache updates at most once a minute.');
-    } catch (err) {
-      if (id !== loadId) return;
-      if (err?.lastKnown) await draw(err.lastKnown, err.code);
-      else drawError(err?.code ?? 'unknown');
-    }
+    feed = createLiveFeed({
+      load: () => loadDashboard({ preview }),
+      intervalSec: demoMode ? 0 : prefs.get().refresh,
+      onData: async (data, info) => {
+        const prev = current;
+        current = data;
+        await draw(data, { staleCode: data.stale?.reason ?? info.error?.code ?? null, prev, events: info.events });
+        info.events.forEach((e) => {
+          const t = describeEvent(e);
+          toast[t.tone](t.title, t.message);
+        });
+        if (info.reason === 'manual' && !info.stale && !info.events.length) toast.info('Up to date', 'No new matches since the last check.');
+      },
+      onError: (err, info) => {
+        if (current) {
+          // Keep the stats on screen, marked as stale, and explain the problem.
+          draw({ ...current, stale: { since: current.fetchedAt, reason: err.code } }, { staleCode: err.code });
+        } else {
+          drawError(err?.code ?? 'unknown', info);
+        }
+      },
+      onStatus: (s) => { liveStatus = s; updateStatusText(); },
+    });
+    feed.start();
   }
 
-  async function draw(d, staleCode = null) {
+  // "Updated 12s ago · next check in 48s", refreshed every second without re-rendering.
+  function updateStatusText() {
+    const el = $('[data-live-status]', page);
+    if (!el) return;
+    const secs = liveStatus.nextAt ? Math.max(0, Math.round((liveStatus.nextAt - Date.now()) / 1000)) : null;
+    const updated = current ? `Updated ${timeAgo(current.fetchedAt)}` : '';
+    const join = (...parts) => parts.filter(Boolean).join(' · ');
+    el.textContent = {
+      loading: 'Checking for new matches…',
+      paused: 'Paused while this tab is hidden',
+      retrying: join(updated, secs !== null && `Retrying automatically in ${secs}s`),
+      live: join(updated, secs !== null && `next check in ${secs}s`),
+    }[liveStatus.state] ?? updated;
+  }
+  const ticker = setInterval(updateStatusText, 1000);
+
+  async function draw(d, { staleCode = null, prev = null, events = [] } = {}) {
     const tiers = await loadTiers(); // null when the assets API is unreachable (e.g. local preview)
     const agg = aggregateMatches(d.matches);
     const sessionMatches = d.session?.startedAt ? d.matches.filter((m) => m.startedAt >= d.session.startedAt) : [];
@@ -92,10 +137,15 @@ export function render(page) {
     const placementsLeft = rank.gamesNeededForRating > 0 ? rank.gamesNeededForRating : 0;
 
     mount(headActions, html`
-      <span class="badge ${d.source === 'demo' ? 'badge--demo' : 'badge--accent'}">${d.source === 'demo' ? 'Demo data' : 'Live'}</span>
-      <span class="muted updated">Updated ${timeAgo(d.fetchedAt)}</span>
+      ${d.source === 'demo'
+        ? html`<span class="badge badge--demo">Demo data</span>`
+        : staleCode
+          ? html`<span class="badge badge--demo"><span class="dot"></span>Stale</span>`
+          : html`<span class="badge badge--accent"><span class="dot dot--live"></span>Live</span>`}
+      <span class="muted updated" data-live-status aria-live="off"></span>
       <button type="button" class="btn" data-refresh>${icon('refresh')} Refresh</button>
     `);
+    updateStatusText();
 
     const stale = staleCode ? describeError(staleCode) : null;
 
@@ -111,7 +161,7 @@ export function render(page) {
           <div><strong>Some data is temporarily missing.</strong> Your rank is up to date, but match history or RR history couldn't be loaded. It will fill in on the next refresh.</div>
         </div>` : ''}
 
-      <div class="dash ${stale ? 'is-stale' : ''}">
+      <div class="dash ${stale ? 'is-stale' : ''} ${prev ? 'dash--update' : ''}">
         <section class="card card--tick player" aria-label="Player and rank">
           <div class="player__id">
             <div class="player__avatar" aria-hidden="true">${d.account.name.slice(0, 1).toUpperCase()}</div>
@@ -127,11 +177,11 @@ export function render(page) {
               <span class="eyebrow">Current rank</span>
               <div class="rank__name">${rank.tierName ?? tierName(rank.tier)}</div>
               <div class="rank__rr">
-                <span class="num rank__rr-value">${Number.isFinite(rank.rr) ? rank.rr : '—'}</span><span class="rank__rr-unit">RR</span>
+                <span class="num rank__rr-value" data-rr>${Number.isFinite(rank.rr) ? rank.rr : '—'}</span><span class="rank__rr-unit">RR</span>
                 ${Number.isFinite(rank.lastChange) ? html`<span class="delta ${rank.lastChange >= 0 ? 'is-up' : 'is-down'} num">${signed(rank.lastChange)} last game</span>` : ''}
               </div>
               ${showProgress ? html`
-                <div class="rank__bar" role="progressbar" aria-label="Progress to next rank" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${rank.rr}"><i style="transform:scaleX(${Math.min(100, rank.rr) / 100})"></i></div>
+                <div class="rank__bar" role="progressbar" aria-label="Progress to next rank" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${rank.rr}"><i data-rank-bar style="transform:scaleX(${Math.min(100, rank.rr) / 100})"></i></div>
                 <div class="muted rank__next">${toNext} RR to ${tierName(rank.tier + 1)}</div>` : ''}
               ${placementsLeft ? html`<div class="muted rank__next">${placementsLeft} placement ${placementsLeft === 1 ? 'game' : 'games'} left</div>` : ''}
               ${rank.leaderboardRank ? html`<div class="muted rank__next">Leaderboard #${rank.leaderboardRank}</div>` : ''}
@@ -163,8 +213,8 @@ export function render(page) {
           <div class="card__head">
             <h2 class="card__title" id="chart-title">Rank progression</h2>
             <div class="seg seg--sm" role="radiogroup" aria-label="Chart view">
-              <label><input type="radio" name="chart-view" value="chart" checked><span>Graph</span></label>
-              <label><input type="radio" name="chart-view" value="table"><span>Table</span></label>
+              <label><input type="radio" name="chart-view" value="chart" ${chartView === 'chart' ? html`checked` : ''}><span>Graph</span></label>
+              <label><input type="radio" name="chart-view" value="table" ${chartView === 'table' ? html`checked` : ''}><span>Table</span></label>
             </div>
           </div>
           <div data-chart-root></div>
@@ -202,7 +252,7 @@ export function render(page) {
                 const rr = historyById.get(m.matchId)?.change ?? m.rrChange;
                 const shots = m.headshots + m.bodyshots + m.legshots;
                 return html`
-                  <tr class="m m--${m.result}">
+                  <tr class="m m--${m.result}" data-match-id="${m.matchId}">
                     <td><span class="m__res" title="${cap(m.result)}">${m.result === 'win' ? 'W' : m.result === 'loss' ? 'L' : 'D'}</span><span class="sr-only">${cap(m.result)}</span></td>
                     <td><div class="m__map">${m.map}</div><div class="muted small">${m.agent}</div></td>
                     <td class="num">${m.roundsWon}–${m.roundsLost}</td>
@@ -219,16 +269,47 @@ export function render(page) {
       </div>
     `);
 
-    cleanupChart = rankChart($('[data-chart-root]', body), d.history);
+    cleanupChart();
+    const chartRoot = $('[data-chart-root]', body);
+    cleanupChart = rankChart(chartRoot, d.history);
+    if (chartView === 'table' && chartRoot.querySelector('[data-table]')) toggleChartTable(chartRoot, true);
+
+    animateChanges(prev, d, events);
   }
 
-  function drawError(code) {
+  /** Smoothly show what changed since the previous data (only real, verified changes). */
+  function animateChanges(prev, d, events) {
+    if (!prev) return;
+    const a = prev.rank, b = d.rank;
+    const rrEl = $('[data-rr]', body);
+    const bar = $('[data-rank-bar]', body);
+    if (rrEl && Number.isFinite(a.rr) && Number.isFinite(b.rr) && a.rr !== b.rr) {
+      const from = a.tier === b.tier ? a.rr : (b.tier > a.tier ? 0 : 100);
+      tweenNumber(rrEl, from, b.rr, { duration: 900 });
+      if (bar) {
+        bar.style.transform = `scaleX(${from / 100})`;
+        requestAnimationFrame(() => requestAnimationFrame(() => { bar.style.transform = `scaleX(${Math.min(100, b.rr) / 100})`; }));
+      }
+    }
+    const card = $('.player', body);
+    const rankEvent = events.find((e) => ['promotion', 'demotion', 'placed'].includes(e.type));
+    const lastMatch = [...events].reverse().find((e) => e.type === 'match');
+    const flash = rankEvent ? (rankEvent.type === 'demotion' ? 'flash-loss' : 'flash-promo')
+      : lastMatch?.result === 'win' ? 'flash-win' : lastMatch?.result === 'loss' ? 'flash-loss' : null;
+    if (card && flash) pulseClass(card, flash, 1800);
+    for (const e of events) {
+      if (e.type === 'match') body.querySelector(`[data-match-id="${CSS.escape(e.matchId)}"]`)?.classList.add('m--new');
+    }
+  }
+
+  function drawError(code, info = {}) {
     const e = describeError(code);
     mount(body, html`
       <div class="empty-state card">
         <span class="empty-state__icon empty-state__icon--${e.tone}">${icon(e.tone === 'info' ? 'info' : 'alert')}</span>
         <h2>${e.title}</h2>
         <p class="muted">${e.message}</p>
+        ${info.retryInSec ? html`<p class="muted small" data-live-status></p>` : ''}
         <div class="row" style="justify-content:center">
           ${e.action ? html`<a class="btn btn--primary" href="${e.action.href}">${e.action.label} ${icon('arrow')}</a>` : ''}
           ${!demoMode && code === 'no_account' ? html`<a class="btn" href="/dashboard?preview=demo">Explore the demo</a>` : ''}
@@ -244,17 +325,28 @@ export function render(page) {
       const url = new URL(location.href);
       url.searchParams.set('preview', preview);
       history.replaceState({}, '', url);
-      load();
+      const sim = $('[data-sim]', page);
+      if (sim) sim.hidden = preview !== 'demo';
+      startFeed();
     } else if (e.target.name === 'chart-view') {
-      toggleChartTable($('[data-chart-root]', body), e.target.value === 'table');
+      chartView = e.target.value;
+      toggleChartTable($('[data-chart-root]', body), chartView === 'table');
     }
   });
   page.addEventListener('click', (e) => {
-    if (e.target.closest('[data-refresh]')) load({ manual: true });
+    if (e.target.closest('[data-refresh]')) {
+      if (current) feed?.refresh(); else startFeed();
+      return;
+    }
+    const sim = e.target.closest('[data-simulate]');
+    if (sim && current?.source === 'demo') feed?.inject(simulateMatch(current, sim.dataset.simulate));
   });
 
-  load();
-  return () => { loadId++; cleanupChart(); };
+  // Settings → refresh interval changes apply immediately.
+  const unsubPrefs = prefs.subscribe((p) => { if (!demoMode) feed?.setInterval(p.refresh); });
+
+  startFeed();
+  return () => { feed?.stop(); clearInterval(ticker); unsubPrefs(); cleanupChart(); };
 }
 
 // ── helpers ────────────────────────────────────────────────────────────────

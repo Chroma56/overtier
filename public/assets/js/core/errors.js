@@ -52,7 +52,7 @@ export const ERRORS = {
   rate_limited: {
     tone: 'warning',
     title: 'Slowing down for a moment',
-    message: 'The stats provider is limiting requests right now. Your last known stats stay on screen. Press Refresh in a minute to try again.',
+    message: 'The stats provider is limiting requests right now. Your last known stats stay on screen and Overtier retries automatically.',
   },
   upstream_down: {
     tone: 'error',
@@ -63,7 +63,7 @@ export const ERRORS = {
   network: {
     tone: 'error',
     title: "You're offline",
-    message: "Overtier couldn't reach the internet. Check your connection, then press Refresh.",
+    message: "Overtier couldn't reach the internet. Check your connection; it reconnects automatically as soon as you're back online.",
   },
   no_backend: {
     tone: 'info',
