@@ -1,0 +1,112 @@
+/* App shell: sidebar layout for tools, top bar for the landing page. */
+
+.brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 750; letter-spacing: 0.12em; font-size: 0.875rem; }
+.brand svg { width: 26px; height: 26px; transition: transform var(--t-slow) var(--ease-spring); }
+.brand:hover svg { transform: translateY(-2px); }
+.brand__beta { font-size: 10px; letter-spacing: 0.08em; color: var(--text-muted); border: 1px solid var(--line-strong); border-radius: 4px; padding: 1px 5px; font-weight: 600; }
+
+/* ── Top bar ─────────────────────────────────────────────────── */
+.topbar {
+  position: sticky; top: 0; z-index: 40;
+  display: flex; align-items: center; gap: var(--s-4);
+  height: var(--topbar-h); padding: 0 var(--s-6);
+  background: color-mix(in srgb, var(--bg-1) 78%, transparent);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--line);
+}
+.topbar__nav { display: flex; gap: var(--s-1); margin-left: var(--s-6); }
+.topbar__nav a { padding: 6px 12px; border-radius: var(--r-sm); font-size: var(--fs-sm); font-weight: 550; color: var(--text-2); transition: color var(--t-med), background var(--t-med); }
+.topbar__nav a:hover { color: var(--text-1); background: rgb(255 255 255 / 0.04); }
+.topbar__end { margin-left: auto; display: flex; align-items: center; gap: var(--s-2); }
+.topbar__menu { display: none; }
+
+/* ── Sidebar ─────────────────────────────────────────────────── */
+.sidebar {
+  position: fixed; inset: 0 auto 0 0; z-index: 50;
+  width: var(--sidebar-w);
+  display: flex; flex-direction: column; gap: var(--s-6);
+  padding: var(--s-5) var(--s-3);
+  background: var(--bg-0);
+  border-right: 1px solid var(--line);
+}
+.sidebar .brand { padding: 0 var(--s-3); }
+.nav { display: grid; gap: 2px; }
+.nav__group { margin: var(--s-4) var(--s-3) var(--s-2); font-size: 11px; }
+.nav a {
+  position: relative;
+  display: flex; align-items: center; gap: var(--s-3);
+  height: 36px; padding: 0 var(--s-3);
+  border-radius: var(--r-sm);
+  color: var(--text-2); font-size: var(--fs-sm); font-weight: 550;
+  transition: color var(--t-med), background var(--t-med);
+}
+.nav a svg { width: 17px; height: 17px; flex: none; opacity: 0.8; }
+.nav a:hover { color: var(--text-1); background: rgb(255 255 255 / 0.04); }
+.nav a[aria-current="page"] { color: var(--text-1); background: var(--bg-3); }
+.nav a[aria-current="page"]::before {
+  content: ""; position: absolute; left: -12px; top: 9px; bottom: 9px; width: 3px;
+  border-radius: 0 3px 3px 0; background: var(--accent);
+}
+.nav a[aria-current="page"] svg { color: var(--accent); opacity: 1; }
+.sidebar__foot { margin-top: auto; padding: 0 var(--s-1); font-size: var(--fs-xs); color: var(--text-muted); display: grid; gap: var(--s-3); }
+.sidebar__foot p { padding: 0 var(--s-2); }
+.account-chip {
+  display: flex; align-items: center; gap: var(--s-3);
+  padding: var(--s-2) var(--s-3); border-radius: var(--r-md);
+  border: 1px dashed var(--line-strong);
+  transition: background var(--t-med), border-color var(--t-med);
+}
+.account-chip:hover { background: rgb(255 255 255 / 0.04); border-color: var(--accent-line); }
+.account-chip__avatar { width: 30px; height: 30px; flex: none; display: grid; place-items: center; border-radius: 8px; background: var(--bg-3); color: var(--text-muted); font-weight: 700; }
+.account-chip__text { display: grid; line-height: 1.3; }
+.account-chip__text strong { color: var(--text-1); font-size: var(--fs-sm); font-weight: 600; }
+.account-chip__text small { font-size: 11px; }
+.account-chip__text strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 150px; }
+.account-chip.is-connected { border-style: solid; border-color: var(--line); background: var(--bg-2); }
+.account-chip.is-connected .account-chip__avatar { color: var(--accent); }
+
+/* ── Main area ───────────────────────────────────────────────── */
+.main { min-height: 100dvh; }
+.page { padding: var(--s-8) clamp(var(--s-4), 3vw, var(--s-10)) var(--s-16); max-width: 1280px; margin: 0 auto; }
+.page { animation: page-in var(--t-slow) var(--ease-out); }
+@keyframes page-in { from { opacity: 0; transform: translateY(8px); } }
+.page__head { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--s-4); flex-wrap: wrap; margin-bottom: var(--s-8); }
+.page__head p { margin-top: var(--s-2); color: var(--text-2); max-width: 62ch; }
+
+.footer {
+  border-top: 1px solid var(--line);
+  padding: var(--s-6) clamp(var(--s-4), 3vw, var(--s-10));
+  font-size: var(--fs-xs); color: var(--text-muted);
+  display: flex; gap: var(--s-4); justify-content: space-between; flex-wrap: wrap;
+}
+.footer a:hover { color: var(--text-1); }
+
+/* Layout switching (set on <body data-layout> by the router). */
+body[data-layout="app"] .main { margin-left: var(--sidebar-w); }
+body[data-layout="app"] .topbar { display: none; }
+body[data-layout="marketing"] .sidebar { display: none; }
+
+.scrim { position: fixed; inset: 0; z-index: 45; background: rgb(0 0 0 / 0.55); opacity: 0; pointer-events: none; transition: opacity var(--t-med); }
+
+/* ── Tablet & mobile ─────────────────────────────────────────── */
+@media (max-width: 960px) {
+  body[data-layout="app"] .main { margin-left: 0; }
+  body[data-layout="app"] .topbar { display: flex; }
+  body[data-layout="app"] .topbar__nav,
+  body[data-layout="app"] .topbar__end .btn--primary { display: none; }
+  .topbar__menu { display: inline-flex; }
+  body[data-layout="marketing"] .topbar__nav { display: none; }
+
+  /* On small screens the sidebar becomes a slide-in drawer on every page. */
+  .sidebar { transform: translateX(-100%); transition: transform var(--t-slow) var(--ease-out); box-shadow: var(--shadow-pop); }
+  body[data-layout="marketing"] .sidebar { display: flex; }
+  body.nav-open .sidebar { transform: none; }
+  body.nav-open .scrim { opacity: 1; pointer-events: auto; }
+}
+@media (max-width: 560px) {
+  .topbar { padding: 0 var(--s-3); gap: var(--s-2); }
+  /* Everything in the top bar is also in the menu drawer, so keep the bar minimal. */
+  .topbar__end { display: none; }
+  .page { padding-top: var(--s-6); }
+}

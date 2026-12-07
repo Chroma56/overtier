@@ -1,0 +1,167 @@
+/* Reusable UI components. */
+
+/* ── Buttons ─────────────────────────────────────────────────── */
+.btn {
+  --btn-bg: var(--bg-3);
+  --btn-fg: var(--text-1);
+  position: relative;
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--s-2);
+  height: 38px; padding: 0 var(--s-4);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-sm);
+  background: var(--btn-bg); color: var(--btn-fg);
+  font-size: var(--fs-sm); font-weight: 600; letter-spacing: 0.01em;
+  white-space: nowrap;
+  transition: transform var(--t-fast) var(--ease-out), background var(--t-med), border-color var(--t-med), box-shadow var(--t-med);
+}
+.btn:hover { background: var(--bg-4); border-color: rgb(255 255 255 / 0.2); }
+.btn:active { transform: translateY(1px) scale(0.985); }
+.btn[disabled] { opacity: 0.5; pointer-events: none; }
+.btn svg { width: 16px; height: 16px; }
+
+/* Primary: accent fill with the signature chamfered corner. */
+.btn--primary {
+  --btn-bg: var(--accent);
+  --btn-fg: var(--accent-ink);
+  border: 0;
+  clip-path: polygon(0 0, calc(100% - var(--chamfer)) 0, 100% var(--chamfer), 100% 100%, 0 100%);
+  border-radius: var(--r-sm) 0 var(--r-sm) var(--r-sm);
+}
+.btn--primary:hover {
+  background: color-mix(in srgb, var(--accent) 88%, white);
+  box-shadow: 0 0 0 4px var(--accent-soft);
+}
+.btn--ghost { --btn-bg: transparent; border-color: transparent; color: var(--text-2); }
+.btn--ghost:hover { background: rgb(255 255 255 / 0.05); color: var(--text-1); }
+.btn--danger { --btn-fg: var(--bad); border-color: color-mix(in srgb, var(--bad) 35%, transparent); }
+.btn--danger:hover { background: color-mix(in srgb, var(--bad) 12%, transparent); }
+.btn--lg { height: 46px; padding: 0 var(--s-6); font-size: var(--fs-md); }
+.btn--icon { width: 38px; padding: 0; }
+
+/* ── Cards ───────────────────────────────────────────────────── */
+.card {
+  position: relative;
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.018), transparent 40%), var(--bg-2);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  padding: var(--s-6);
+  box-shadow: var(--shadow-1);
+}
+/* Signature: a short accent tick on the top-left edge. */
+.card--tick::before {
+  content: ""; position: absolute; left: -1px; top: 18px;
+  width: 2px; height: 18px; border-radius: 2px;
+  background: var(--accent);
+}
+.card__head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); margin-bottom: var(--s-4); }
+.card__title { font-size: var(--fs-sm); font-weight: 600; color: var(--text-2); letter-spacing: 0.02em; }
+
+/* ── Badges & chips ──────────────────────────────────────────── */
+.badge {
+  display: inline-flex; align-items: center; gap: 6px;
+  height: 22px; padding: 0 8px;
+  border-radius: 999px;
+  font-size: var(--fs-xs); font-weight: 600; letter-spacing: 0.03em; white-space: nowrap;
+  background: rgb(255 255 255 / 0.06); color: var(--text-2);
+  border: 1px solid var(--line);
+}
+.badge--accent { background: var(--accent-soft); color: var(--accent); border-color: var(--accent-line); }
+.badge--demo { background: color-mix(in srgb, var(--warn) 14%, transparent); color: var(--warn); border-color: color-mix(in srgb, var(--warn) 35%, transparent); }
+.badge--ok { color: var(--ok); }
+.badge--bad { color: var(--bad); }
+
+.dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; flex: none; }
+.dot--live { box-shadow: 0 0 0 0 currentColor; animation: pulse 2s var(--ease-out) infinite; }
+@keyframes pulse {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, currentColor 55%, transparent); }
+  70%, 100% { box-shadow: 0 0 0 7px transparent; }
+}
+
+kbd {
+  display: inline-block; padding: 1px 6px; border-radius: 4px;
+  background: var(--bg-3); border: 1px solid var(--line-strong); border-bottom-width: 2px;
+  font-size: var(--fs-xs); color: var(--text-2);
+}
+
+/* ── Form controls ───────────────────────────────────────────── */
+.field { display: grid; gap: 6px; }
+.field__label { font-size: var(--fs-sm); font-weight: 600; color: var(--text-2); }
+.field__hint { font-size: var(--fs-xs); color: var(--text-muted); }
+.input, .select {
+  height: 40px; width: 100%; padding: 0 var(--s-3);
+  background: var(--bg-1); border: 1px solid var(--line-strong); border-radius: var(--r-sm);
+  transition: border-color var(--t-med), box-shadow var(--t-med);
+}
+.input:hover, .select:hover { border-color: rgb(255 255 255 / 0.2); }
+.input:focus, .select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+
+/* Segmented control (radio group styled as tabs). */
+.seg { display: inline-flex; padding: 3px; gap: 2px; background: var(--bg-1); border: 1px solid var(--line); border-radius: var(--r-md); }
+.seg label { position: relative; }
+.seg input { position: absolute; opacity: 0; inset: 0; cursor: pointer; }
+.seg span {
+  display: block; padding: 6px 12px; border-radius: 7px;
+  font-size: var(--fs-sm); font-weight: 600; color: var(--text-2);
+  transition: background var(--t-med), color var(--t-med);
+}
+.seg input:checked + span { background: var(--bg-3); color: var(--text-1); box-shadow: 0 1px 0 rgb(255 255 255 / 0.05) inset; }
+.seg input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+/* Accent colour swatches. */
+.swatches { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+.swatch {
+  width: 34px; height: 34px; border-radius: 9px; border: 2px solid transparent;
+  background: var(--sw); box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.25);
+  transition: transform var(--t-fast) var(--ease-spring), border-color var(--t-med);
+}
+.swatch:hover { transform: translateY(-2px); }
+.swatch[aria-pressed="true"] { border-color: var(--text-1); }
+
+/* ── Skeleton loaders ────────────────────────────────────────── */
+.skel {
+  position: relative; overflow: hidden;
+  background: var(--bg-3); border-radius: var(--r-sm);
+  min-height: 12px;
+}
+.skel::after {
+  content: ""; position: absolute; inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.05), transparent);
+  animation: shimmer 1.4s ease-in-out infinite;
+}
+@keyframes shimmer { to { transform: translateX(100%); } }
+
+/* ── Toast notifications ─────────────────────────────────────── */
+.toasts {
+  position: fixed; right: var(--s-4); bottom: var(--s-4); z-index: 90;
+  display: grid; gap: var(--s-2); width: min(360px, calc(100vw - 2 * var(--s-4)));
+}
+.toast {
+  display: grid; grid-template-columns: auto 1fr auto; gap: var(--s-3); align-items: start;
+  padding: var(--s-3) var(--s-4);
+  background: var(--glass);
+  backdrop-filter: blur(14px) saturate(1.2);
+  -webkit-backdrop-filter: blur(14px) saturate(1.2);
+  border: 1px solid var(--line-strong); border-radius: var(--r-md);
+  box-shadow: var(--shadow-pop);
+  animation: toast-in var(--t-slow) var(--ease-spring);
+}
+.toast.is-leaving { animation: toast-out var(--t-med) var(--ease-out) forwards; }
+.toast__icon { width: 18px; height: 18px; margin-top: 2px; }
+.toast--success .toast__icon { color: var(--ok); }
+.toast--error .toast__icon { color: var(--bad); }
+.toast--warning .toast__icon { color: var(--warn); }
+.toast--info .toast__icon { color: var(--info); }
+.toast__title { font-size: var(--fs-sm); font-weight: 650; }
+.toast__msg { font-size: var(--fs-sm); color: var(--text-2); }
+.toast__close { background: none; border: 0; color: var(--text-muted); padding: 2px; border-radius: 4px; }
+.toast__close:hover { color: var(--text-1); }
+@keyframes toast-in { from { opacity: 0; transform: translateY(12px) scale(0.97); } }
+@keyframes toast-out { to { opacity: 0; transform: translateX(24px); } }
+
+/* ── Misc ────────────────────────────────────────────────────── */
+.divider { height: 1px; background: var(--line); border: 0; margin: var(--s-6) 0; }
+.stack { display: grid; gap: var(--s-4); }
+.stack > .badge { justify-self: start; }
+.row { display: flex; align-items: center; gap: var(--s-3); flex-wrap: wrap; }
+.grid { display: grid; gap: var(--s-4); }
