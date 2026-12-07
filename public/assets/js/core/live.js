@@ -64,6 +64,8 @@ export function createLiveFeed({ load, intervalSec = 60, onData, onError, onStat
       schedule(fresh ? intervalSec : backoffSec(), fresh ? 'live' : 'retrying');
     } catch (err) {
       const code = err?.code ?? 'unknown';
+      // Errors without a code are bugs (not API problems): log the real message for diagnosis.
+      if (!err?.code) console.error('[Overtier] Unexpected error while updating:', err);
       if (err?.lastKnown) {
         // Show the last known data (marked stale) but never use it as a baseline.
         failures++;

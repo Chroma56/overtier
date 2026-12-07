@@ -28,7 +28,7 @@ const PREVIEWS = [
 
 const REGION_LABEL = { eu: 'Europe', na: 'North America', ap: 'Asia Pacific', kr: 'Korea', br: 'Brazil', latam: 'Latin America' };
 
-export function render(page) {
+export function render(page, { navigate }) {
   const params = new URLSearchParams(location.search);
   // ?preview=… shows the labelled demo player; without it the connected account is used.
   let preview = PREVIEWS.some(([v]) => v === params.get('preview')) ? params.get('preview') : null;
@@ -128,6 +128,9 @@ export function render(page) {
     // Images load in parallel; each is null when unavailable (text is shown instead).
     const [tiers, agents, maps] = await Promise.all([loadTiers(), loadAgents(), loadMaps()]);
     const card = d.account.card;
+    // Real matches open their detail page; demo matches have no details.
+    const matchHref = (m) => (d.source === 'live' && /^[0-9a-f-]{36}$/i.test(m.matchId)
+      ? `/match?id=${encodeURIComponent(m.matchId)}&region=${encodeURIComponent(d.account.region)}` : null);
     const agg = aggregateMatches(d.matches);
     const sessionMatches = d.session?.startedAt ? d.matches.filter((m) => m.startedAt >= d.session.startedAt) : [];
     const sess = aggregateMatches(sessionMatches);
@@ -260,13 +263,13 @@ export function render(page) {
                 const rr = historyById.get(m.matchId)?.change ?? m.rrChange;
                 const shots = m.headshots + m.bodyshots + m.legshots;
                 return html`
-                  <tr class="m m--${m.result}" data-match-id="${m.matchId}">
+                  <tr class="m m--${m.result}" data-match-id="${m.matchId}" ${matchHref(m) ? html`data-href="${matchHref(m)}"` : ''}>
                     <td><span class="m__res" title="${cap(m.result)}">${m.result === 'win' ? 'W' : m.result === 'loss' ? 'L' : 'D'}</span><span class="sr-only">${cap(m.result)}</span></td>
                     <td>
                       <div class="m__where">
                         ${mapThumb(maps, m.mapId, m.map) ? html`<img class="m__thumb" src="${mapThumb(maps, m.mapId, m.map)}" alt="" width="64" height="32" loading="lazy" decoding="async">` : ''}
                         <div>
-                          <div class="m__map">${m.map}</div>
+                          <div class="m__map">${matchHref(m) ? html`<a class="m__link" href="${matchHref(m)}">${m.map}</a>` : m.map}</div>
                           <div class="m__agent muted small">
                             ${agentIcon(agents, m.agentId, m.agent) ? html`<img src="${agentIcon(agents, m.agentId, m.agent)}" alt="" width="18" height="18" loading="lazy" decoding="async">` : ''}
                             ${m.agent}
@@ -357,6 +360,9 @@ export function render(page) {
       if (current) feed?.refresh(); else startFeed();
       return;
     }
+    // Clicking anywhere on a match row opens it (the map name is also a real link).
+    const row = e.target.closest('tr[data-href]');
+    if (row && !e.target.closest('a')) { navigate(row.dataset.href); return; }
     const sim = e.target.closest('[data-simulate]');
     if (sim && current?.source === 'demo') feed?.inject(simulateMatch(current, sim.dataset.simulate));
   });

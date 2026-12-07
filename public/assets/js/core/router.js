@@ -9,6 +9,7 @@ const ROUTES = [
   { path: '/', title: 'VALORANT streaming toolkit', layout: 'marketing', load: () => import('../pages/home.js') },
   { path: '/dashboard', title: 'Dashboard', layout: 'app', load: () => import('../pages/dashboard.js') },
   { path: '/studio', title: 'HUD Studio', layout: 'app', load: () => import('../pages/studio.js') },
+  { path: '/match', title: 'Match', layout: 'app', load: () => import('../pages/match.js') },
   { path: '/library', title: 'Overlay Library', layout: 'app', load: () => import('../pages/library.js') },
   { path: '/session', title: 'Session Tracker', layout: 'app', load: () => import('../pages/session.js') },
   { path: '/commands', title: 'Command Centre', layout: 'app', load: () => import('../pages/commands.js') },

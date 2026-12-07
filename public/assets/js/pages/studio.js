@@ -494,7 +494,8 @@ export async function render(page) {
       page.querySelector('#obs')?.scrollIntoView({ block: 'nearest' });
     } catch (err) {
       const d = describeError(err.code);
-      toast.error(d.title, err.message || d.message);
+      // Our friendly message for known errors; the server's own text only for unknown ones.
+      toast.error(d.title, d === describeError('unknown') ? err.message || d.message : d.message);
     }
   }
 

@@ -65,6 +65,17 @@ export const ERRORS = {
     title: "You're offline",
     message: "Overtier couldn't reach the internet. Check your connection; it reconnects automatically as soon as you're back online.",
   },
+  internal: {
+    tone: 'error',
+    title: 'Server error',
+    message: 'Something failed on the Overtier server. It retries automatically; if it keeps happening, check the Status page.',
+    action: { label: 'View status', href: '/status' },
+  },
+  unknown_route: {
+    tone: 'warning',
+    title: 'Server needs updating',
+    message: "The website and the server code are out of sync. Upload the latest 'worker' folder to GitHub and wait for Cloudflare to deploy it.",
+  },
   db_not_configured: {
     tone: 'warning',
     title: 'Database not set up yet',
