@@ -53,7 +53,7 @@ export async function fetchMaps() {
 export async function fetchPlayerCard(id) {
   if (!/^[0-9a-f-]{36}$/i.test(id ?? '')) return null;
   const body = await getJson(`${BASE}/v1/playercards/${id}`);
-  return body.data ? { small: body.data.smallArt ?? null, wide: body.data.wideArt ?? null } : null;
+  return body.data ? { name: body.data.displayName ?? null, small: body.data.smallArt ?? null, wide: body.data.wideArt ?? null } : null;
 }
 
 async function getJson(url) {

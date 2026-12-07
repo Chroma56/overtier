@@ -60,8 +60,9 @@ export function createHenrikProvider(apiKey) {
     },
 
     /** Account by PUUID (spec: /valorant/v2/by-puuid/account/{puuid}) → PlayerAccount */
-    async getAccountByPuuid({ puuid }) {
-      return toAccount(await call(`/valorant/v2/by-puuid/account/${encodeURIComponent(puuid)}`));
+    async getAccountByPuuid({ puuid, force = false }) {
+      // force=true bypasses HenrikDev's cache (spec: "Bypass cache and refresh"); used to verify ownership.
+      return toAccount(await call(`/valorant/v2/by-puuid/account/${encodeURIComponent(puuid)}${force ? '?force=true' : ''}`));
     },
 
     /** Current rank, peak and this act's record → RankSnapshot (+ season) */

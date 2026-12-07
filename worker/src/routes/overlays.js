@@ -15,6 +15,7 @@ import { TEMPLATES } from '../../../public/assets/js/overlay/templates.js';
 import { sanitizeConfig } from '../../../public/assets/js/overlay/model.js';
 import { getDashboardData, providerFailure, UUID, REGION_IDS, PLATFORM_IDS } from './player.js';
 import { ProviderError } from '../providers/stats-provider.js';
+import { ownerHashFrom, findActive, syncAndSummarise } from './sessions.js';
 
 const noDb = () => apiError('db_not_configured', 'Overlay links need the database. See the setup guide, Step 5.', 503);
 
@@ -61,6 +62,7 @@ export async function handleCreate(request, env, ctx, url) {
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   ).bind(id, await sha256Hex(editKey), await sha256Hex(token), player.puuid, player.region, player.platform,
     player.consentAt, config.name, config.template, JSON.stringify(config)).run();
+  await linkOwner(env, request, id);
 
   return json({ id, token, editKey, path: `/overlay/${token}` }, 201);
 }
@@ -86,6 +88,7 @@ export async function handleUpdate(request, env, ctx, url, [id]) {
     await env.DB.prepare(`UPDATE overlays SET name = ?, template_id = ?, config_json = ?, updated_at = datetime('now') WHERE id = ?`)
       .bind(config.name, config.template, JSON.stringify(config), id).run();
   }
+  await linkOwner(env, request, id);
   return json({ ok: true });
 }
 
@@ -109,6 +112,21 @@ export async function handleDelete(request, env, ctx, url, [id]) {
   return json({ deleted: true });
 }
 
+/** Remember which browser (session owner) an overlay belongs to, so it can show that streamer's session. */
+async function linkOwner(env, request, overlayId) {
+  const owner = await ownerHashFrom(request);
+  if (!owner) return;
+  await env.DB.prepare('INSERT INTO overlay_owners (overlay_id, owner_key_hash) VALUES (?, ?) ON CONFLICT(overlay_id) DO UPDATE SET owner_key_hash = excluded.owner_key_hash')
+    .bind(overlayId, owner).run().catch(() => {}); // table missing (old database) → sessions just don't show
+}
+
+async function sessionFor(env, row, data) {
+  const o = await env.DB.prepare('SELECT owner_key_hash FROM overlay_owners WHERE overlay_id = ?').bind(row.id).first();
+  if (!o) return null;
+  const s = await findActive(env, o.owner_key_hash, row.puuid);
+  return s ? syncAndSummarise(env, s, data) : null;
+}
+
 /** What the OBS page polls. Public, but only works with the secret token. */
 export async function handleFeed(request, env, ctx, url, [token]) {
   if (!env.DB) return noDb();
@@ -129,7 +147,9 @@ export async function handleFeed(request, env, ctx, url, [token]) {
   const config = sanitizeConfig(JSON.parse(row.config_json), TEMPLATES);
   try {
     const data = await getDashboardData(env, ctx, { puuid: row.puuid, region: row.region, platform: row.platform });
-    return json({ config, data, updatedAt: row.updated_at });
+    // Attach the streamer's live session (if one is running). A copy: the cached data stays shared.
+    const session = await sessionFor(env, row, data).catch(() => null);
+    return json({ config, data: { ...data, session }, updatedAt: row.updated_at });
   } catch (err) {
     if (err instanceof ProviderError) {
       // Still send the design so the overlay can keep showing its last stats.

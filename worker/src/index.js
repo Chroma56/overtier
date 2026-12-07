@@ -6,6 +6,7 @@ import { json, apiError, withHeaders, cachedJson } from './lib/http.js';
 import { handleHealth } from './routes/health.js';
 import { handleLookup, handleDashboard } from './routes/player.js';
 import { handleMatch } from './routes/match.js';
+import { handleActive, handleStart, handleEnd, handleReset, handleHistory, handleDeleteSession } from './routes/sessions.js';
 import { handleCreate, handleUpdate, handleRegenerate, handleDelete, handleFeed } from './routes/overlays.js';
 
 /** Routes with a value in the path: [method, pattern, handler(request, env, ctx, url, params)] */
@@ -14,6 +15,7 @@ const PARAM_ROUTES = [
   ['DELETE', /^\/api\/overlays\/([0-9a-f-]{36})$/i, handleDelete],
   ['POST', /^\/api\/overlays\/([0-9a-f-]{36})\/regenerate$/i, handleRegenerate],
   ['GET', /^\/api\/overlay-feed\/([A-Za-z0-9_-]{43})$/, handleFeed],
+  ['DELETE', /^\/api\/sessions\/([0-9a-f-]{36})$/i, handleDeleteSession],
 ];
 import { fetchCompetitiveTiers, fetchAgents, fetchMaps } from './providers/game-assets.js';
 import { REGIONS, PLATFORMS } from './providers/stats-provider.js';
@@ -25,6 +27,11 @@ const API_ROUTES = {
   'GET /api/player/dashboard': handleDashboard,
   'POST /api/overlays': handleCreate,
   'GET /api/match': handleMatch,
+  'GET /api/sessions/active': handleActive,
+  'GET /api/sessions/history': handleHistory,
+  'POST /api/sessions/start': handleStart,
+  'POST /api/sessions/end': handleEnd,
+  'POST /api/sessions/reset': handleReset,
 
   'GET /api/meta': async () =>
     json({ app: 'Overtier', apiVersion: 1, regions: REGIONS, platforms: PLATFORMS }, 200, { cacheSeconds: 3600 }),
