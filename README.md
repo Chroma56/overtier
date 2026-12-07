@@ -8,7 +8,7 @@
 > Overtier is an independent community project. It is not affiliated with or endorsed by Riot Games.
 > VALORANT and Riot Games are trademarks or registered trademarks of Riot Games, Inc.
 
-## Status: Phase 4 of 11 complete
+## Status: Phase 6 of 11 built (needs the D1 database to go live)
 
 | Phase | What | State |
 |---|---|---|
@@ -16,8 +16,8 @@
 | 2 | Homepage polish, navigation, dashboard design (demo data) | ✅ |
 | 3 | HenrikDev API integration: account connection, live dashboard | ✅ verified live with a real key |
 | 4 | Live rank and match tracking (auto-refresh, new-match & rank-change detection) | ✅ |
-| 5 | HUD Studio and 10 original templates | |
-| 6 | OBS browser-source overlays | |
+| 5 | HUD Studio and 10 original templates (Pip, Strip, Column, Orbit, Dossier, Ledge, Medal, Tally, Broadcast, Recap) | ✅ |
+| 6 | OBS browser-source overlays (private links, live updates, regenerate/revoke) | ✅ tested; live once D1 is connected |
 | 7 | Session tracking and history | |
 | 8 | Twitch sign-in and chat commands | |
 | 9 | Saved presets and database | |
