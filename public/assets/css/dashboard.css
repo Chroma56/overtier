@@ -49,6 +49,16 @@
 /* Player + rank */
 .player__id { display: flex; align-items: center; gap: var(--s-4); min-width: 0; }
 .player__avatar { width: 52px; height: 52px; flex: none; display: grid; place-items: center; border-radius: 12px; background: var(--bg-3); border: 1px solid var(--line-strong); font-weight: 750; font-size: 1.3rem; color: var(--accent); }
+.player { overflow: hidden; }
+.player > :not(.player__banner) { position: relative; }
+/* In-game player card banner, faded into the card on the left. */
+.player__banner {
+  position: absolute; left: 0; top: 0; height: 100%; width: min(560px, 60%); object-fit: cover; object-position: left center;
+  opacity: 0.32; pointer-events: none;
+  -webkit-mask-image: linear-gradient(90deg, #000 30%, transparent);
+  mask-image: linear-gradient(90deg, #000 30%, transparent);
+}
+.player__avatar--card { object-fit: cover; padding: 0; background: var(--bg-3); }
 .player__name { font-size: var(--fs-xl); font-weight: 700; letter-spacing: -0.02em; overflow-wrap: anywhere; }
 .player__tag { color: var(--text-muted); font-weight: 500; margin-left: 2px; }
 .player__meta { font-size: var(--fs-sm); }
@@ -124,6 +134,11 @@
 .m--loss .m__res { background: color-mix(in srgb, var(--loss) 16%, transparent); color: var(--loss); }
 .m--draw .m__res { background: var(--bg-3); color: var(--text-2); }
 .m__map { font-weight: 600; }
+.m__where { display: flex; align-items: center; gap: var(--s-3); }
+.m__thumb { width: 64px; height: 32px; object-fit: cover; border-radius: 5px; flex: none; background: var(--bg-3); }
+.m__agent { display: flex; align-items: center; gap: 5px; }
+.m__agent img { width: 18px; height: 18px; border-radius: 4px; background: var(--bg-3); }
+.agent__badge--img { object-fit: cover; padding: 0; }
 
 /* Full-page empty / error state */
 .empty-state { display: grid; justify-items: center; text-align: center; gap: var(--s-3); padding: var(--s-16) var(--s-6); }

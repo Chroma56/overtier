@@ -92,6 +92,10 @@
 .st-tests { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-2); }
 .st-tests .btn { height: 34px; font-size: var(--fs-xs); }
 
+.st-link { display: flex; gap: var(--s-2); }
+.st-link__url { flex: 1; min-width: 0; font-family: var(--font-mono); font-size: var(--fs-xs); }
+.st-sec strong { color: var(--text-1); }
+
 @media (max-width: 1200px) {
   .studio { grid-template-columns: 200px minmax(0, 1fr) 270px; }
 }

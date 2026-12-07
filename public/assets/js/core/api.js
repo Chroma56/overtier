@@ -55,4 +55,25 @@ export async function get(path, { timeoutMs = 10000 } = {}) {
   }
 }
 
-export const api = { get };
+/** POST / PUT / DELETE with a JSON body. Same error handling as get(). */
+export async function send(method, path, body = null, headers = {}) {
+  let res;
+  try {
+    res = await fetch(path, {
+      method,
+      credentials: 'same-origin',
+      headers: { Accept: 'application/json', ...(body ? { 'Content-Type': 'application/json' } : {}), ...headers },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+  } catch {
+    throw new ApiError('network', FRIENDLY.network, 0);
+  }
+  const data = res.headers.get('content-type')?.includes('application/json') ? await res.json().catch(() => null) : null;
+  if (!res.ok) {
+    const code = data?.error?.code ?? (res.status === 429 ? 'rate_limited' : 'internal');
+    throw new ApiError(code, data?.error?.message ?? FRIENDLY[code] ?? FRIENDLY.internal, res.status);
+  }
+  return data;
+}
+
+export const api = { get, send };

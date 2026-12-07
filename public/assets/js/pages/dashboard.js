@@ -3,6 +3,7 @@ import { loadDashboard } from '../core/player-data.js';
 import { account } from '../core/account.js';
 import { describeError } from '../core/errors.js';
 import { loadTiers } from '../core/tiers.js';
+import { loadAgents, loadMaps, agentIcon, mapThumb } from '../core/assets.js';
 import { toast } from '../core/toast.js';
 import { aggregateMatches, netRR, signed } from '../shared/stats.js';
 import { tierName } from '../shared/ranks.js';
@@ -124,7 +125,9 @@ export function render(page) {
   const ticker = setInterval(updateStatusText, 1000);
 
   async function draw(d, { staleCode = null, prev = null, events = [] } = {}) {
-    const tiers = await loadTiers(); // null when the assets API is unreachable (e.g. local preview)
+    // Images load in parallel; each is null when unavailable (text is shown instead).
+    const [tiers, agents, maps] = await Promise.all([loadTiers(), loadAgents(), loadMaps()]);
+    const card = d.account.card;
     const agg = aggregateMatches(d.matches);
     const sessionMatches = d.session?.startedAt ? d.matches.filter((m) => m.startedAt >= d.session.startedAt) : [];
     const sess = aggregateMatches(sessionMatches);
@@ -163,8 +166,11 @@ export function render(page) {
 
       <div class="dash ${stale ? 'is-stale' : ''} ${prev ? 'dash--update' : ''}">
         <section class="card card--tick player" aria-label="Player and rank">
+          ${card?.wide ? html`<img class="player__banner" src="${card.wide}" alt="" aria-hidden="true" decoding="async">` : ''}
           <div class="player__id">
-            <div class="player__avatar" aria-hidden="true">${d.account.name.slice(0, 1).toUpperCase()}</div>
+            ${card?.small
+              ? html`<img class="player__avatar player__avatar--card" src="${card.small}" alt="Player card" width="52" height="52" decoding="async">`
+              : html`<div class="player__avatar" aria-hidden="true">${d.account.name.slice(0, 1).toUpperCase()}</div>`}
             <div>
               <div class="player__name">${d.account.name}<span class="player__tag">#${d.account.tag}</span></div>
               <div class="player__meta muted">${REGION_LABEL[d.account.region] ?? d.account.region} · ${d.account.platform === 'console' ? 'Console' : 'PC'}${Number.isFinite(d.account.level) ? html` · Level ${d.account.level}` : ''}</div>
@@ -226,7 +232,9 @@ export function render(page) {
             <ol class="agents__list">
               ${agg.topAgents.slice(0, 4).map((a) => html`
                 <li class="agent">
-                  <span class="agent__badge" aria-hidden="true">${a.agent.slice(0, 2)}</span>
+                  ${agentIcon(agents, null, a.agent)
+                    ? html`<img class="agent__badge agent__badge--img" src="${agentIcon(agents, null, a.agent)}" alt="" width="38" height="38" decoding="async">`
+                    : html`<span class="agent__badge" aria-hidden="true">${a.agent.slice(0, 2)}</span>`}
                   <div class="agent__body">
                     <div class="agent__top"><strong>${a.agent}</strong><span class="num muted">${a.games} ${a.games === 1 ? 'game' : 'games'}</span></div>
                     <div class="agent__bar" aria-hidden="true"><i style="transform:scaleX(${a.games / agg.topAgents[0].games})"></i></div>
@@ -254,7 +262,18 @@ export function render(page) {
                 return html`
                   <tr class="m m--${m.result}" data-match-id="${m.matchId}">
                     <td><span class="m__res" title="${cap(m.result)}">${m.result === 'win' ? 'W' : m.result === 'loss' ? 'L' : 'D'}</span><span class="sr-only">${cap(m.result)}</span></td>
-                    <td><div class="m__map">${m.map}</div><div class="muted small">${m.agent}</div></td>
+                    <td>
+                      <div class="m__where">
+                        ${mapThumb(maps, m.mapId, m.map) ? html`<img class="m__thumb" src="${mapThumb(maps, m.mapId, m.map)}" alt="" width="64" height="32" loading="lazy" decoding="async">` : ''}
+                        <div>
+                          <div class="m__map">${m.map}</div>
+                          <div class="m__agent muted small">
+                            ${agentIcon(agents, m.agentId, m.agent) ? html`<img src="${agentIcon(agents, m.agentId, m.agent)}" alt="" width="18" height="18" loading="lazy" decoding="async">` : ''}
+                            ${m.agent}
+                          </div>
+                        </div>
+                      </div>
+                    </td>
                     <td class="num">${m.roundsWon}–${m.roundsLost}</td>
                     <td class="num">${m.kills} / ${m.deaths} / ${m.assists}</td>
                     <td class="num hide-sm">${shots ? pct((m.headshots / shots) * 100) : '—'}</td>

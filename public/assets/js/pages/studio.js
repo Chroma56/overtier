@@ -10,6 +10,8 @@ import { TEMPLATES } from '../overlay/templates.js';
 import { createOverlay } from '../overlay/renderer.js';
 import { STATS, FONTS, LIMITS, defaultConfig, sanitizeConfig, buildOverlayData } from '../overlay/model.js';
 import { presets } from '../overlay/presets.js';
+import { links } from '../overlay/links.js';
+import { describeError } from '../core/errors.js';
 
 const CANVAS = { w: 1920, h: 1080 };
 const MARGIN = 24;          // safe margin used by alignment buttons
@@ -347,7 +349,8 @@ export async function render(page) {
     const next = defaultConfig(id, TEMPLATES);
     // Keep your colours, font and animation speed; take the new template's layout.
     for (const k of ['bg', 'bgOpacity', 'accent', 'text', 'font', 'animSpeed']) next.style[k] = keep[k];
-    next.name = cfg.name;
+    // Keep a custom name; a default name ("Dossier") follows the template.
+    if (cfg.name !== TEMPLATES[cfg.template].name) next.name = cfg.name;
     cfg = next;
     apply({ commit: true, inspector: true });
     drawTemplates();
@@ -434,12 +437,65 @@ export async function render(page) {
         ${account.get() ? '' : html`<p class="muted small"><a class="link" href="/settings#account">Connect your account</a> to preview with your own stats.</p>`}
       </section>
 
-      <section class="st-sec">
+      <section class="st-sec" id="obs">
         <h2 class="st-panel__title">Use in OBS</h2>
-        <p class="muted small">Your private browser-source link (1920 × 1080, transparent) arrives in Phase 6. Save your design now and it'll be ready.</p>
-        <button type="button" class="btn" disabled>Copy OBS link · Phase 6</button>
+        ${obsSection()}
       </section>
     `);
+  }
+
+  function obsSection() {
+    if (!account.get()) {
+      return html`<p class="muted small"><a class="link" href="/settings#account">Connect your VALORANT account</a> first. The overlay shows that account's live stats.</p>`;
+    }
+    if (!presetId) {
+      return html`<p class="muted small">Save this design as a preset first. Each saved preset can have its own OBS link.</p>
+        <button type="button" class="btn btn--primary" data-save>Save preset</button>`;
+    }
+    const rec = links.get(presetId);
+    if (!rec) {
+      return html`<p class="muted small">Create a private browser-source link for this preset. It shows your live stats and keeps working when this website is closed.</p>
+        <button type="button" class="btn btn--primary" data-link-create>Create OBS link</button>`;
+    }
+    return html`
+      <div class="st-link">
+        <input class="input st-mini st-link__url" readonly value="${links.url(rec)}" aria-label="OBS browser source URL" data-link-url>
+        <button type="button" class="btn btn--primary" data-link-copy>Copy</button>
+      </div>
+      <p class="muted small">In OBS: <strong>Sources → + → Browser</strong>, paste the link, set <strong>Width 1920</strong> and <strong>Height 1080</strong>. Changes you save here appear in OBS within about 30 seconds.</p>
+      <p class="muted small">Treat this link like a password. If it leaks, regenerate it.</p>
+      <div class="row">
+        <a class="btn" href="${links.url(rec)}?bg=1" target="_blank" rel="noopener">Preview</a>
+        <button type="button" class="btn" data-link-regen>Regenerate</button>
+        <button type="button" class="btn btn--danger" data-link-revoke>Revoke</button>
+      </div>`;
+  }
+
+  async function linkAction(kind) {
+    try {
+      if (kind === 'create') {
+        await links.create(presetId, cfg);
+        toast.success('OBS link created', 'Copy it into an OBS Browser source.');
+      } else if (kind === 'copy') {
+        const url = links.url(links.get(presetId));
+        try { await navigator.clipboard.writeText(url); } catch { $('[data-link-url]', page)?.select(); document.execCommand?.('copy'); }
+        toast.success('Link copied', 'Paste it into OBS → Browser source → URL.');
+        return;
+      } else if (kind === 'regen') {
+        if (!confirm('Create a new link? The current link stops working immediately, so you\'ll need to paste the new one into OBS.')) return;
+        await links.regenerate(presetId);
+        toast.success('New link created', 'The old link no longer works. Update it in OBS.');
+      } else if (kind === 'revoke') {
+        if (!confirm('Revoke this link? It stops working immediately and the overlay disappears from OBS.')) return;
+        await links.revoke(presetId);
+        toast.info('Link revoked');
+      }
+      drawInspector();
+      page.querySelector('#obs')?.scrollIntoView({ block: 'nearest' });
+    } catch (err) {
+      const d = describeError(err.code);
+      toast.error(d.title, err.message || d.message);
+    }
   }
 
   function syncLayoutInputs() {
@@ -459,15 +515,22 @@ export async function render(page) {
     $('[data-delete]', page).disabled = !presetId;
   }
 
-  function savePreset(asCopy) {
+  async function savePreset(asCopy) {
     try {
       const p = presets.save(cfg, TEMPLATES, asCopy ? null : presetId);
       presetId = p.id;
       presets.saveDraft(cfg, presetId);
       drawPresets();
+      drawInspector();
       toast.success(asCopy ? 'Saved as a new preset' : 'Preset saved', `"${p.config.name}" is saved in this browser.`);
+      // If this preset has an OBS link, push the new design to it.
+      if (!asCopy && links.get(presetId)) {
+        await links.update(presetId, p.config);
+        toast.info('OBS overlay updated', 'OBS shows the new design within about 30 seconds.');
+      }
     } catch (err) {
-      toast.error('Couldn\'t save', err.message);
+      const d = describeError(err.code);
+      toast.error('Couldn\'t save', err.message || d.message);
     }
   }
 
@@ -546,14 +609,23 @@ export async function render(page) {
       apply({ commit: true, inspector: true });
       return;
     }
+    if (b.matches('[data-link-create]')) return linkAction('create');
+    if (b.matches('[data-link-copy]')) return linkAction('copy');
+    if (b.matches('[data-link-regen]')) return linkAction('regen');
+    if (b.matches('[data-link-revoke]')) return linkAction('revoke');
     if (b.matches('[data-save]')) return savePreset(false);
     if (b.matches('[data-save-copy]')) return savePreset(true);
     if (b.matches('[data-delete]') && presetId) {
-      if (!confirm(`Delete the preset "${cfg.name}"? The design stays open in the editor.`)) return;
+      const hasLink = Boolean(links.get(presetId));
+      if (!confirm(`Delete the preset "${cfg.name}"?${hasLink ? ' Its OBS link will be revoked and stop working.' : ''} The design stays open in the editor.`)) return;
+      if (hasLink) {
+        links.revoke(presetId).catch((err) => toast.error('Couldn\'t revoke the OBS link', err.message));
+      }
       presets.remove(presetId, TEMPLATES);
       presetId = null;
       presets.saveDraft(cfg, presetId);
       drawPresets();
+      drawInspector();
       toast.info('Preset deleted');
     }
   });

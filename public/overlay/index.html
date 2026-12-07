@@ -3,13 +3,24 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="robots" content="noindex">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
   <title>Overtier overlay</title>
-  <!-- OBS browser-source page. Transparent, no navigation, no editor UI.
-       The real renderer is built in Phase 6; this placeholder shows nothing on stream. -->
+  <!-- OBS / Streamlabs browser source. Transparent, no navigation, no editor UI. -->
+  <link rel="stylesheet" href="/assets/css/overlay.css">
   <style>
-    html, body { margin: 0; background: transparent; overflow: hidden; }
+    html, body { margin: 0; padding: 0; background: transparent; overflow: hidden; }
+    /* The design is made on a 1920×1080 canvas; it scales to whatever size the source is. */
+    #stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; }
+    /* ?bg=1 → dark background, for previewing the link in a normal browser */
+    body.preview-bg { background: linear-gradient(160deg, #1b2230, #0a0c10); }
+    #note { position: fixed; left: 12px; bottom: 12px; font: 13px system-ui, sans-serif; color: #a7aebb; display: none; }
+    body.preview-bg #note { display: block; }
   </style>
+  <script type="module" src="/assets/js/overlay-page.js"></script>
 </head>
-<body></body>
+<body>
+  <div id="stage"></div>
+  <div id="note">Overtier overlay preview · in OBS the background is transparent</div>
+</body>
 </html>

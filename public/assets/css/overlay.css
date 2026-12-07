@@ -210,6 +210,12 @@
 @keyframes ov-tick-down { 30% { color: var(--ov-loss); transform: translateY(2px); } }
 .ov-root [data-ov-rr] { display: inline-block; }
 
+/* Stats temporarily delayed (API/network trouble): a small amber dot, nothing alarming on stream. */
+.ov-stale .ov-inner::after {
+  content: ""; position: absolute; top: -3px; right: -3px; width: 8px; height: 8px; border-radius: 50%;
+  background: #fbbf24; box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.5); z-index: 6;
+}
+
 /* Animation speed "Off" */
 .ov-noanim *, .ov-noanim *::before, .ov-noanim *::after { animation: none !important; transition: none !important; }
 .ov-noanim .ov-banner.is-shown { opacity: 1; transform: translate(-50%, -130%); }

@@ -65,6 +65,21 @@ export const ERRORS = {
     title: "You're offline",
     message: "Overtier couldn't reach the internet. Check your connection; it reconnects automatically as soon as you're back online.",
   },
+  db_not_configured: {
+    tone: 'warning',
+    title: 'Database not set up yet',
+    message: 'OBS links are stored in a Cloudflare D1 database. Follow Step 5 of the setup guide to create it.',
+  },
+  overlay_not_found: {
+    tone: 'warning',
+    title: 'Link not found',
+    message: 'This overlay link was revoked or replaced. Create a new one in HUD Studio.',
+  },
+  forbidden: {
+    tone: 'error',
+    title: 'Not allowed',
+    message: 'Only the browser that created this link can change it.',
+  },
   no_backend: {
     tone: 'info',
     title: 'No backend in local preview',

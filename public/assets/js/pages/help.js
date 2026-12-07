@@ -40,8 +40,14 @@ export function render(page) {
 
         <article class="card doc" id="overlay">
           <h2>Create an overlay</h2>
-          <p class="muted">Pick a template in HUD Studio, style it, then save it to get a private browser-source link.</p>
-          <span class="badge">Arrives in Phase 5</span>
+          <ol>
+            <li>Connect your VALORANT account in <a href="/settings#account">Settings</a>.</li>
+            <li>Open <a href="/studio">HUD Studio</a> and pick a template on the left.</li>
+            <li>Drag it into place on the 1920 × 1080 canvas and style it in the panel on the right.</li>
+            <li>Give it a name and click <strong>Save</strong>.</li>
+            <li>Under <strong>Use in OBS</strong>, click <strong>Create OBS link</strong>, then <strong>Copy</strong>.</li>
+          </ol>
+          <p class="note">Each saved preset can have its own link. Saving changes later updates OBS automatically within about 30 seconds.</p>
         </article>
 
         <article class="card doc" id="obs">
@@ -50,11 +56,19 @@ export function render(page) {
             <li>In OBS, find the <strong>Sources</strong> panel, click <strong>+</strong> and choose <strong>Browser</strong>.</li>
             <li>Name it (for example "Overtier rank") and click <strong>OK</strong>.</li>
             <li>Paste your overlay link into <strong>URL</strong>.</li>
-            <li>Set <strong>Width</strong> and <strong>Height</strong> to the size shown in HUD Studio. Use 1920 × 1080 for a full-screen layout.</li>
-            <li>Leave <strong>Custom CSS</strong> empty, because the overlay is already transparent.</li>
-            <li>Click <strong>OK</strong>, then drag the source where you want it.</li>
+            <li>Set <strong>Width 1920</strong> and <strong>Height 1080</strong>. The overlay keeps the position you chose in HUD Studio. With a 2560 × 1440 canvas, use 2560 × 1440 instead and it scales to fit.</li>
+            <li>Leave <strong>Custom CSS</strong> empty, because the page is already transparent.</li>
+            <li>Leave <strong>Shutdown source when not visible</strong> and <strong>Refresh browser when scene becomes active</strong> unticked, so the overlay is ready instantly when you switch scenes.</li>
+            <li>Click <strong>OK</strong>.</li>
           </ol>
-          <p class="note">In Streamlabs Desktop, the steps are the same: Add Source, then Browser Source. Treat your link like a password. If it leaks, regenerate it in HUD Studio.</p>
+          <p class="note">In Streamlabs Desktop the steps are the same: click <strong>+</strong> in Sources, then <strong>Browser Source</strong>.</p>
+          <p class="muted">Good to know:</p>
+          <ul class="doc__list">
+            <li>The overlay updates by itself every 30 seconds and works while this website is closed.</li>
+            <li>Animations play only for new matches. Refreshing OBS never replays an old one.</li>
+            <li>If the stats service is briefly down, your last stats stay on screen with a small amber dot.</li>
+            <li>Treat the link like a password. If it leaks, click <strong>Regenerate</strong> in HUD Studio. The old link stops working immediately.</li>
+          </ul>
         </article>
 
         <article class="card doc" id="commands">

@@ -143,9 +143,13 @@ export function toggleChartTable(root, showTable) {
   root.querySelector('[data-table]').hidden = !showTable;
 }
 
+// Below Immortal each gridline is a rank floor ("Diamond 2"). Immortal and above use
+// one continuous RR scale, so those lines show the RR value instead ("Imm+ 300 RR").
 function bandLabel(pos) {
   const tier = pos / 100 + 3;
-  return tier >= IMMORTAL_TIER ? 'Immortal+' : tierName(tier);
+  if (tier < IMMORTAL_TIER) return tierName(tier);
+  const rr = pos - (IMMORTAL_TIER - 3) * 100;
+  return rr === 0 ? 'Immortal' : `Imm+ ${rr} RR`;
 }
 
 function summary(points) {
